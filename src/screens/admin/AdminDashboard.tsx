@@ -12,6 +12,7 @@ import {
   Package,
   BadgePercent,
   Landmark,
+  Trash2,
   RefreshCw,
   ReceiptText,
   Settings,
@@ -53,6 +54,7 @@ import {
   ProductsView,
   DiscountsView,
   GstView,
+  DatabaseView,
 } from "./views"
 
 interface Props {
@@ -64,7 +66,8 @@ interface Props {
 interface AdminNavGroup {
   id: string
   label: string
-  items: { id: AdminSection; label: string; icon: LucideIcon }[]
+  /** `danger` items are drawn in red (Clear database). */
+  items: { id: AdminSection; label: string; icon: LucideIcon; danger?: boolean }[]
 }
 
 const navGroups: AdminNavGroup[] = [
@@ -117,7 +120,10 @@ const navGroups: AdminNavGroup[] = [
   {
     id: "system",
     label: "System",
-    items: [{ id: "settings" as const, label: "Settings", icon: Settings }],
+    items: [
+      { id: "settings" as const, label: "Settings", icon: Settings },
+      { id: "database" as const, label: "Clear database", icon: Trash2, danger: true },
+    ],
   },
 ]
 
@@ -283,9 +289,13 @@ export default function AdminDashboard({ onLogout, theme, onThemeToggle }: Props
                         <button
                           key={item.id}
                           className={`w-full flex items-center gap-3 rounded-xl px-3 py-3 text-sm transition-colors ${
-                            active
-                              ? "bg-[var(--text)] text-[var(--bg)]"
-                              : "text-[var(--text-secondary)] hover:bg-[var(--elevated)]"
+                            item.danger
+                              ? active
+                                ? "bg-[#C62828] text-white"
+                                : "text-[#F0605D] hover:bg-[rgba(198,40,40,0.14)]"
+                              : active
+                                ? "bg-[var(--text)] text-[var(--bg)]"
+                                : "text-[var(--text-secondary)] hover:bg-[var(--elevated)]"
                           }`}
                           onClick={() => navigate(item.id)}
                         >
@@ -363,6 +373,7 @@ export default function AdminDashboard({ onLogout, theme, onThemeToggle }: Props
             {section === "products" && <ProductsView />}
             {section === "discounts" && <DiscountsView />}
             {section === "gst" && <GstView />}
+            {section === "database" && <DatabaseView />}
           </>
         )}
       </main>

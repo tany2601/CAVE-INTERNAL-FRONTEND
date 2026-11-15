@@ -7,9 +7,16 @@ settings never alters a bill that already exists.
 ## What a bill carries
 
 - **Seller:** registered name (if filled in), the branch's address and phone, the GSTIN.
-- **Invoice number:** one running series per financial year (April to March), `CV/26-27/000001`, at most 16
-  characters. It is taken inside the same database transaction that closes the bill, so there are no gaps and a bill
-  that fails to save never uses a number. Cancelled bills keep their number.
+- **Invoice number:** every branch has its own series per financial year (April to March), made of the branch
+  prefix, the year and a 5-digit counter: `BTM/26-27/00001`, `KAR/26-27/00001`. The prefix comes from the branch name
+  (a leading "CAVE" is ignored) and is fixed once chosen. Numbers never run on from one branch to another. The number
+  is taken inside the same database transaction that closes the bill, so there are no gaps and a bill that fails to
+  save never uses a number. Cancelled bills keep their number.
+- **Clear database (Admin, red item under Settings):** clearing one branch deletes only that branch's bills, money
+  records and its invoice counter, so its next bill is `…/00001`; customers keep name and phone and their visit
+  counts are recalculated from the other branches' bills. Clearing everything removes all branches' data and
+  customers and restarts every series; branches, staff, menu, GST settings, admin login and the WhatsApp STOP list
+  stay. Both need the admin PIN, then a confirmation with a 5-second wait, and are written to the reset log.
 - **Date and time** (Indian time), payment mode, place of supply (state of the GSTIN).
 - **Lines:** each service and product with quantity and price.
 - **Tax summary** for services and for products separately: taxable value, CGST, SGST (and the SAC / HSN code if

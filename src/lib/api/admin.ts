@@ -469,6 +469,44 @@ export const downloadAssistantReport = (from: string, to: string, branchId: stri
     `/admin/assistant/report?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}${branchId ? `&branchId=${encodeURIComponent(branchId)}` : ""}`,
   )
 
+// ── Clear database ───────────────────────────────────────────────────
+
+/** What was (or would be) removed by a clear. */
+export interface ResetCounts {
+  bills: number
+  openSessions: number
+  revenue: number
+  expenses: number
+  payouts: number
+  salaryPayments: number
+  openingClosingBalances: number
+  checklistTicks: number
+  whatsappMessages: number
+  customersReset: number
+  customersDeleted: number
+  offers: number
+}
+
+export interface ResetPreview {
+  scope: string
+  branchName: string | null
+  nextInvoice: { prefix: string | null; issuedSoFar: number } | null
+  counts: ResetCounts
+}
+
+export const databasePreview = (scope: string) =>
+  request<ResetPreview>("GET", "/admin/database/preview", { query: { scope } })
+
+/** Checks the admin PIN again; the ticket it returns lasts two minutes, for this one thing, and can be used once. */
+export const databasePin = (pin: string, scope: string) =>
+  request<{ ticket: string; expiresInSeconds: number }>("POST", "/admin/database/pin", { body: { pin, scope } })
+
+export const databaseResetBranch = (ticket: string, branchId: string) =>
+  request<{ message: string; deleted: ResetCounts }>("POST", "/admin/database/reset-branch", { body: { ticket, branchId } })
+
+export const databaseResetAll = (ticket: string, phrase: string) =>
+  request<{ message: string; deleted: ResetCounts }>("POST", "/admin/database/reset-all", { body: { ticket, phrase } })
+
 // ── Discounts (per branch) ───────────────────────────────────────────
 
 export interface BranchDiscountRow extends BranchDiscountConfig {

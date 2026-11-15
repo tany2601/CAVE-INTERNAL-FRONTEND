@@ -14,6 +14,7 @@ export type AdminSection =
   | "products"
   | "discounts"
   | "gst"
+  | "database"
   | "branch-pulse"
 
 export { formatAmount as formatMoney } from "../../lib/format"
