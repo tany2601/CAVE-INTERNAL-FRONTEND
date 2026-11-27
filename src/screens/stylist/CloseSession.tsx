@@ -11,7 +11,7 @@ import { freeHaircutIndex } from "../../lib/loyalty"
 import { discountOn, groupLines, gstRows, parseValue, withQty, type DiscountMode } from "../../lib/billing"
 import type { BranchDiscountConfig, DiscountSetting } from "../../types/api"
 import { useBranchData } from "../../context/BranchDataContext"
-import { X, Plus, Minus, Check, ArrowLeft } from "lucide-react"
+import { X, Plus, Minus, Check, ArrowLeft, Search } from "lucide-react"
 
 interface Props {
   session: Session
@@ -122,6 +122,9 @@ export default function CloseSession({ session, onComplete, onCancel, productOnl
   const [products, setProducts] = useState<Product[]>(
     (session.products ?? []).map((p) => ({ ...p })),
   )
+  // A normal bill keeps products out of the way behind "Add products"; a quick bill and a products-only sale show them.
+  const [productsOpen, setProductsOpen] = useState(products.length > 0)
+  const [productQuery, setProductQuery] = useState("")
   const stylist = getStylist(session.stylistId)
   const { whatsapp: waSettings, branchName, branchAddress, branchPhone, branchReviewUrl, gst: gstConfig, discount: branchDiscount } = useBranchData()
   const [serviceDiscountField, setServiceDiscountField] = useState<DiscountField>(
@@ -236,6 +239,8 @@ export default function CloseSession({ session, onComplete, onCancel, productOnl
   // Summary lines: the same service several times is one line with its quantity.
   const serviceLines = groupLines(billServices)
   const productLines = groupLines(products.flatMap((p) => Array.from({ length: p.qty }, () => ({ name: p.name, price: p.price }))))
+
+  const matches = CATALOG.filter((p) => p.name.toLowerCase().includes(productQuery.trim().toLowerCase()))
 
   const updateCatalogProduct = (product: Product) => {
     setProducts((current) => {
@@ -355,7 +360,7 @@ export default function CloseSession({ session, onComplete, onCancel, productOnl
           {wizard && step === "products" && (
             <div className="order-first">
               <h1 className="font-display text-2xl font-800 leading-tight text-[var(--text)]">Did the customer buy a product?</h1>
-              <p className="mt-1 text-sm text-[var(--text-muted)]">Tap the product to add it. If the customer bought nothing, tap “No product”.</p>
+              <p className="mt-1 text-sm text-[var(--text-muted)]">Search or tap a product to add it. If the customer bought nothing, tap “Skip”.</p>
             </div>
           )}
           {wizard && step === "summary" && (
@@ -479,16 +484,59 @@ export default function CloseSession({ session, onComplete, onCancel, productOnl
             </>
           )}
 
-          {showIn("products") && (
+          {showIn("products") && !wizard && !productOnly && !productsOpen && (
+            <button
+              type="button"
+              className="flex h-12 w-full items-center justify-center gap-2 border border-[var(--border)] bg-[var(--surface)] font-display text-sm font-700 uppercase tracking-wider text-[var(--text)] active:opacity-80"
+              onClick={() => setProductsOpen(true)}
+            >
+              <Plus size={16} /> Add products
+            </button>
+          )}
+          {showIn("products") && (wizard || productOnly || productsOpen) && (
           <div>
             <SectionLabel>Add products</SectionLabel>
+            <div className="relative mb-3">
+              <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
+              <input
+                type="search"
+                value={productQuery}
+                onChange={(event) => setProductQuery(event.target.value)}
+                placeholder="Search products"
+                aria-label="Search products"
+                autoComplete="off"
+                className="h-11 w-full border border-[var(--border)] bg-[var(--surface)] pl-10 pr-3 text-sm text-[var(--text)] outline-none"
+              />
+              {productQuery.trim() !== "" && (
+                <div className="absolute left-0 right-0 top-full z-10 mt-1 max-h-60 overflow-y-auto border border-[var(--border)] bg-[var(--elevated)] shadow-lg">
+                  {matches.length === 0 ? (
+                    <div className="px-3 py-3 text-xs text-[var(--text-muted)]">No product matches “{productQuery.trim()}”.</div>
+                  ) : (
+                    matches.slice(0, 6).map((product) => (
+                      <button
+                        key={product.name}
+                        type="button"
+                        className="flex w-full items-center justify-between gap-3 border-b border-[var(--border-subtle)] px-3 py-3 text-left last:border-b-0 active:bg-[var(--surface)]"
+                        onClick={() => {
+                          updateCatalogProduct(product)
+                          setProductQuery("")
+                        }}
+                      >
+                        <span className="min-w-0 truncate text-sm text-[var(--text)]">{product.name}</span>
+                        <span className="shrink-0 text-xs text-[var(--text-muted)]">{formatAmount(product.price)}</span>
+                      </button>
+                    ))
+                  )}
+                </div>
+              )}
+            </div>
             {CATALOG.length === 0 && (
               <div className="text-xs text-[var(--text-muted)] mb-2">
                 No products in the catalogue yet. You can still add a custom product below.
               </div>
             )}
             <HScroller label="products" itemClass="w-36 md:w-52">
-              {CATALOG.map((product) => {
+              {(productQuery.trim() ? matches : CATALOG).map((product) => {
                 // A product that has been added to the bill shows in colour, with a border and how many were added.
                 const qty = products.filter((p) => p.name === product.name).reduce((n, p) => n + p.qty, 0)
                 const selected = qty > 0
@@ -804,7 +852,7 @@ export default function CloseSession({ session, onComplete, onCancel, productOnl
         {wizard && step === "products" && (
           <>
             {products.length === 0 && (
-              <div className="mb-2 text-center text-sm text-[var(--text-muted)]">Tap a product to add it, or tap “No product”.</div>
+              <div className="mb-2 text-center text-sm text-[var(--text-muted)]">Search or tap a product to add it, or tap “Skip”.</div>
             )}
             <Button
               size="lg"
@@ -827,7 +875,7 @@ export default function CloseSession({ session, onComplete, onCancel, productOnl
                   goTo("summary")
                 }}
               >
-                No product
+                Skip
               </Button>
             </div>
           </>

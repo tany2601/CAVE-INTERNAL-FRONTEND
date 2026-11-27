@@ -31,3 +31,26 @@ export function sortByCategory<T extends { name: string; category: string | null
     .sort((a, b) => a.r - b.r || a.i - b.i)
     .map((x) => x.row)
 }
+
+/** The first few services on the billing screens, in this order; the rest follow, and combos come last. */
+const BILLING_FIRST: RegExp[] = [/hair\s*-?cut/, /beard/, /de-?\s?tan/, /clean-?\s?up/, /hair\s*-?spa/]
+
+function isCombo(name: string, category: string | null | undefined): boolean {
+  return categoryOf(name, category) === "Combo" || /\+|&|\band\b|\bwith\b/i.test(name)
+}
+
+/**
+ * Billing order: Haircut, Beard, De-tan, Cleanup, Hair spa, then every other service, then all the combos.
+ * Services that fall in the same place keep the order they came in.
+ */
+export function sortForBilling<T extends { name: string; category: string | null }>(rows: T[]): T[] {
+  const rankOf = (row: T) => {
+    if (isCombo(row.name, row.category)) return BILLING_FIRST.length + 1
+    const at = BILLING_FIRST.findIndex((re) => re.test(row.name.toLowerCase()))
+    return at >= 0 ? at : BILLING_FIRST.length
+  }
+  return rows
+    .map((row, i) => ({ row, i, r: rankOf(row) }))
+    .sort((a, b) => a.r - b.r || a.i - b.i)
+    .map((x) => x.row)
+}

@@ -20,7 +20,7 @@ import { useAuth } from "./AuthContext"
 import { MESSAGES } from "../lib/errors"
 import type { Expense, Service, Session, Stylist } from "../types"
 import type { ApiCheckoutProduct, ApiDay, ApiPayout, BranchDiscountConfig } from "../types/api"
-import { sortByCategory } from "../lib/menuOrder"
+import { sortForBilling } from "../lib/menuOrder"
 
 const POLL_MS = 30_000
 const CATALOGUE_TTL_MS = 5 * 60_000
@@ -126,7 +126,7 @@ export function BranchDataProvider({ children }: { children: ReactNode }) {
         branchReviewUrl: today.branch.reviewUrl?.trim() ?? "",
         gst: today.gst?.enabled ? today.gst : null,
         stylists: today.stylists.map(mapStylist),
-        services: catalogue ? sortByCategory(catalogue[0]).map(mapService) : prev.services,
+        services: catalogue ? sortForBilling(catalogue[0]).map(mapService) : prev.services,
         products: catalogue ? catalogue[1] : prev.products,
         activeSessions: today.activeSessions.map(mapSession),
         closedSessions: today.closedSessions.map(mapSession),
