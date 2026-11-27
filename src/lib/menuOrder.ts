@@ -32,25 +32,52 @@ export function sortByCategory<T extends { name: string; category: string | null
     .map((x) => x.row)
 }
 
-/** The first few services on the billing screens, in this order; the rest follow, and combos come last. */
-const BILLING_FIRST: RegExp[] = [/hair\s*-?cut/, /beard/, /de-?\s?tan/, /clean-?\s?up/, /hair\s*-?spa/]
-
-function isCombo(name: string, category: string | null | undefined): boolean {
-  return categoryOf(name, category) === "Combo" || /\+|&|\band\b|\bwith\b/i.test(name)
-}
-
 /**
- * Billing order: Haircut, Beard, De-tan, Cleanup, Hair spa, then every other service, then all the combos.
+ * Billing order, worked out from the service names alone, so every branch (and every branch added later) lists the
+ * same menu the same way: hair services, beard services, de-tan, clean-up, everything else, then the combos.
  * Services that fall in the same place keep the order they came in.
  */
+const BILLING_ORDER: RegExp[] = [
+  // Hair
+  /hair\s*-?cut/,
+  /hair\s*-?colou?r/,
+  /hair\s*-?spa/,
+  // Beard
+  /beard\s*(trim|shape)|trim.*beard/,
+  /beard\s*colou?r/,
+  /beard\s*spa/,
+  // De-tan, then clean-up
+  /de-?\s?tan/,
+  /clean-?\s?up/,
+  // After clean-up
+  /smooth/,
+  /perm/,
+  /head\s*massage/,
+  /straighten/,
+]
+const OTHER = BILLING_ORDER.length
+const COMBOS = OTHER + 1
+const BEARD_ANY = /beard|moustache|mustache|shave/
+const HAIR_ANY = /hair|head|colou?r|styl/
+
+/** A bundle sold under its own name ("The Essential", "… Combo", "… Package", "(…)"). */
+const COMBO_NAME = /\bcombo\b|package|\(|^the\s/i
+
+function billingRank(name: string, category: string | null | undefined): number {
+  const n = name.toLowerCase().trim()
+  if (COMBO_NAME.test(n)) return COMBOS
+  const at = BILLING_ORDER.findIndex((re) => re.test(n))
+  if (at >= 0) return at
+  // Not one of the named services: a saved Combo goes last; any other hair or beard service stays with its group.
+  if (categoryOf(name, category) === "Combo") return COMBOS
+  if (BEARD_ANY.test(n)) return 7.5
+  if (HAIR_ANY.test(n)) return 4.5
+  return OTHER
+}
+
 export function sortForBilling<T extends { name: string; category: string | null }>(rows: T[]): T[] {
-  const rankOf = (row: T) => {
-    if (isCombo(row.name, row.category)) return BILLING_FIRST.length + 1
-    const at = BILLING_FIRST.findIndex((re) => re.test(row.name.toLowerCase()))
-    return at >= 0 ? at : BILLING_FIRST.length
-  }
   return rows
-    .map((row, i) => ({ row, i, r: rankOf(row) }))
+    .map((row, i) => ({ row, i, r: billingRank(row.name, row.category) }))
     .sort((a, b) => a.r - b.r || a.i - b.i)
     .map((x) => x.row)
 }

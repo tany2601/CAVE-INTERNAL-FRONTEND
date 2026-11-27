@@ -125,6 +125,8 @@ export default function CloseSession({ session, onComplete, onCancel, productOnl
   // A normal bill keeps products out of the way behind "Add products"; a quick bill and a products-only sale show them.
   const [productsOpen, setProductsOpen] = useState(products.length > 0)
   const [productQuery, setProductQuery] = useState("")
+  // The product just picked from the search suggestions is shown as the first card, so it is easy to see.
+  const [pinnedProduct, setPinnedProduct] = useState<string | null>(null)
   const stylist = getStylist(session.stylistId)
   const { whatsapp: waSettings, branchName, branchAddress, branchPhone, branchReviewUrl, gst: gstConfig, discount: branchDiscount } = useBranchData()
   const [serviceDiscountField, setServiceDiscountField] = useState<DiscountField>(
@@ -241,6 +243,8 @@ export default function CloseSession({ session, onComplete, onCancel, productOnl
   const productLines = groupLines(products.flatMap((p) => Array.from({ length: p.qty }, () => ({ name: p.name, price: p.price }))))
 
   const matches = CATALOG.filter((p) => p.name.toLowerCase().includes(productQuery.trim().toLowerCase()))
+  const shown = productQuery.trim() ? matches : CATALOG
+  const cards = pinnedProduct ? [...shown.filter((p) => p.name === pinnedProduct), ...shown.filter((p) => p.name !== pinnedProduct)] : shown
 
   const updateCatalogProduct = (product: Product) => {
     setProducts((current) => {
@@ -496,7 +500,7 @@ export default function CloseSession({ session, onComplete, onCancel, productOnl
           {showIn("products") && (wizard || productOnly || productsOpen) && (
           <div>
             <SectionLabel>Add products</SectionLabel>
-            <div className="relative mb-3">
+            <div className="relative z-30 mb-3">
               <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
               <input
                 type="search"
@@ -508,7 +512,7 @@ export default function CloseSession({ session, onComplete, onCancel, productOnl
                 className="h-11 w-full border border-[var(--border)] bg-[var(--surface)] pl-10 pr-3 text-sm text-[var(--text)] outline-none"
               />
               {productQuery.trim() !== "" && (
-                <div className="absolute left-0 right-0 top-full z-10 mt-1 max-h-60 overflow-y-auto border border-[var(--border)] bg-[var(--elevated)] shadow-lg">
+                <div className="absolute left-0 right-0 top-full mt-1 max-h-60 overflow-y-auto border border-[var(--border)] bg-[var(--elevated)] shadow-lg">
                   {matches.length === 0 ? (
                     <div className="px-3 py-3 text-xs text-[var(--text-muted)]">No product matches “{productQuery.trim()}”.</div>
                   ) : (
@@ -519,6 +523,7 @@ export default function CloseSession({ session, onComplete, onCancel, productOnl
                         className="flex w-full items-center justify-between gap-3 border-b border-[var(--border-subtle)] px-3 py-3 text-left last:border-b-0 active:bg-[var(--surface)]"
                         onClick={() => {
                           updateCatalogProduct(product)
+                          setPinnedProduct(product.name)
                           setProductQuery("")
                         }}
                       >
@@ -535,8 +540,8 @@ export default function CloseSession({ session, onComplete, onCancel, productOnl
                 No products in the catalogue yet. You can still add a custom product below.
               </div>
             )}
-            <HScroller label="products" itemClass="w-36 md:w-52">
-              {(productQuery.trim() ? matches : CATALOG).map((product) => {
+            <HScroller key={pinnedProduct ?? ""} label="products" itemClass="w-36 md:w-52">
+              {cards.map((product) => {
                 // A product that has been added to the bill shows in colour, with a border and how many were added.
                 const qty = products.filter((p) => p.name === product.name).reduce((n, p) => n + p.qty, 0)
                 const selected = qty > 0
