@@ -62,3 +62,18 @@ The services discount is shared between the three kinds in proportion, to the pa
 - A bill edited after it was issued keeps its invoice number and its original rates but its amounts change; if
   invoices must not change once issued, cancel the bill and issue a new one (or use credit notes).
 - A bill cancelled after it was issued keeps its invoice number in the series; reports leave it out.
+
+## Accountant reports (Admin → Settings → Accountant reports)
+
+Two Excel files for the CA, downloaded straight from the app (nothing is sent anywhere). Pick a branch or all branches.
+
+- **Bill report:** one row per completed bill in the dates chosen: bill no., invoice no., closed at, branch, customer,
+  phone, services, products, subtotal, discount, taxable value, no-GST value, CGST, SGST, tips, total paid, GSTIN, paid by,
+  edited. Cancelled bills are left out. Figures are the ones saved on each bill when it was issued, never recalculated.
+  Every row has a **Check** column: taxable + no-GST + CGST + SGST + tip must equal the total paid, to the paisa, and the
+  Summary sheet says whether all bills reconcile. A second sheet gives taxable value and GST for each rate.
+- **Month-by-month summary:** for each month, bills, sales before and with GST, CGST, SGST, tips, money received (cash and
+  GPay), then expenses, advances, commission, tips paid to staff, salary, total paid out (and how much was in cash) and the
+  net. "All branches" adds a sheet per branch.
+- **Tips:** a customer who pays extra for the barber is entered as a tip. The bill, its GST and the commission base stay
+  on the bill; the tip is recorded separately (no GST, no commission).

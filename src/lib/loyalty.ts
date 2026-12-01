@@ -2,7 +2,7 @@
 export const isHaircutName = (name: string) => /^hair\s*cut\b/i.test(name.trim())
 
 /**
- * Which line is the free haircut on a customer's free (6th) visit: the cheapest haircut, the first one
+ * Which line was the free haircut on an old bill (from when the 6th visit was free): the cheapest haircut, the first one
  * when prices tie, or -1. Same rule as the server, so the bill on screen is the bill that gets saved.
  */
 export function freeHaircutIndex(lines: { name: string; price: number }[]): number {

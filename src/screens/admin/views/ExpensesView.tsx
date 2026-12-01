@@ -1,4 +1,5 @@
 import { useState } from "react"
+import { ReceiptLink, ReceiptPicker } from "../../../components/ui"
 import { round2, sumMoney } from "../../../lib/money"
 import {
   ArrowRight,
@@ -58,6 +59,9 @@ export const ExpensesView = () => {
   const [branch, setBranch] = useState("")
   const [expenseType, setExpenseType] = useState(EXPENSE_TYPES[0])
   const [employee, setEmployee] = useState("")
+  const [receipt, setReceipt] = useState<string | null>(null)
+  const [editReceipt, setEditReceipt] = useState<string | null>(null)
+  const [uploading, setUploading] = useState(false)
   const [mode, setMode] = useState("Cash")
   const [limit, setLimit] = useState(5)
 
@@ -117,6 +121,7 @@ export const ExpensesView = () => {
     setEditDescription(item.description)
     setEditAmount(String(item.amount))
     setEditMode(item.paymentMode === "GPAY" ? "GPay" : "Cash")
+    setEditReceipt(item.receiptUrl ?? null)
   }
   const editAmountValue = Number(editAmount)
   const canSaveEdit =
@@ -128,6 +133,7 @@ export const ExpensesView = () => {
       description: editDescription.trim(),
       amount: editAmountValue,
       paymentMode: editMode === "GPay" ? "GPAY" : "CASH",
+      receiptUrl: editReceipt,
     })
     setEditing(null)
     await ledgerState.reload()
@@ -143,9 +149,11 @@ export const ExpensesView = () => {
       amount: Number(amount),
       paymentMode: mode === "GPay" ? "GPAY" : "CASH",
       ...(isAdvance && advanceEmployee ? { employeeId: advanceEmployee.id } : {}),
+      ...(receipt ? { receiptUrl: receipt } : {}),
     })
     setDescription("")
     setAmount("")
+    setReceipt(null)
     setShowAdd(false)
     await ledgerState.reload()
   }
@@ -265,6 +273,7 @@ export const ExpensesView = () => {
                         {item.employee ? ` · ${item.employee.name}` : ""} ·{" "}
                         {item.paymentMode === "GPAY" ? "GPay" : "Cash"}
                       </span>
+                      <ReceiptLink url={item.receiptUrl} />
                     </div>
                   </div>
                   <div className="font-display font-800 text-xl text-[#E06060]">
@@ -376,10 +385,16 @@ export const ExpensesView = () => {
                 full
               />
             </Field>
+            <div className="sm:col-span-2">
+              <div className="flex flex-col gap-1.5">
+                <span className="text-[9px] tracking-wider uppercase text-[var(--text-muted)]">Bill picture</span>
+                <ReceiptPicker value={receipt} onChange={setReceipt} upload={(f) => adminApi.uploadImage(f, "receipts")} onBusy={setUploading} />
+              </div>
+            </div>
           </div>
           <button
             className="admin-primary-button w-full mt-5"
-            disabled={!canSave}
+            disabled={!canSave || uploading}
             onClick={() =>
               actions.request({
                 title: "Save this expense?",
@@ -424,10 +439,16 @@ export const ExpensesView = () => {
             <Field label="Payment mode">
               <AdminSelect value={editMode} onChange={setEditMode} options={["Cash", "GPay"]} full />
             </Field>
+            <div className="sm:col-span-2">
+              <div className="flex flex-col gap-1.5">
+                <span className="text-[9px] tracking-wider uppercase text-[var(--text-muted)]">Bill picture</span>
+                <ReceiptPicker value={editReceipt} onChange={setEditReceipt} upload={(f) => adminApi.uploadImage(f, "receipts")} onBusy={setUploading} />
+              </div>
+            </div>
           </div>
           <button
             className="admin-primary-button w-full mt-5"
-            disabled={!canSaveEdit}
+            disabled={!canSaveEdit || uploading}
             onClick={() =>
               actions.request({
                 title: "Save these changes?",

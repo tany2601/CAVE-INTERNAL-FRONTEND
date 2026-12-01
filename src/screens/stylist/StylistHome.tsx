@@ -18,6 +18,8 @@ import {
 interface Props {
   stylist: { name: string; id: string }
   onCloseSession: (session: Session) => void
+  /** Correct a bill from today (services, products, discount, tip, payment). */
+  onEditSession: (session: Session) => void
   onStartCustomer: () => void
   onNav: (screen: string) => void
   navTab: string
@@ -30,6 +32,7 @@ interface Props {
 
 export default function StylistHome({
   onCloseSession,
+  onEditSession,
   onNav,
   navTab,
   onLogout,
@@ -208,6 +211,12 @@ export default function StylistHome({
                         <Clock size={10} />
                         {formatMinutes(sessionMinutes(session.startTime, session.closedAt))}
                       </div>
+                      <button
+                        className="mt-1 text-[9px] tracking-[0.15em] uppercase text-[var(--text-subtle)] tap-target"
+                        onClick={() => onEditSession(session)}
+                      >
+                        Edit
+                      </button>
                     </div>
                   </div>
                 ))

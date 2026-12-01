@@ -26,7 +26,7 @@ export default function SessionSuccess({
   const stylist = getStylist(session.stylistId)
 
   return (
-    <div className="fixed inset-0 z-50 bg-[var(--bg)] flex flex-col items-center px-6 py-8 gap-8 overflow-y-auto animate-fade-in [&>*:first-child]:mt-auto [&>*:last-child]:mb-auto">
+    <div className="fixed inset-0 z-50 bg-[var(--bg)] flex flex-col items-center px-6 py-8 gap-8 overflow-y-auto animate-fade-in [&>*]:shrink-0 [&>*:first-child]:mt-auto [&>*:last-child]:mb-auto">
       <div className="flex flex-col items-center gap-3">
         <div className="w-16 h-16 rounded-full bg-[rgba(46,125,88,0.1)] border border-[rgba(46,125,88,0.2)] flex items-center justify-center">
           <CheckCircle size={28} className="text-[#4CAF86]" strokeWidth={1.5} />
@@ -56,7 +56,7 @@ export default function SessionSuccess({
 
       <WhatsappBill session={session} total={total} paymentMode={paymentMode} />
 
-      <Button variant="primary" fullWidth size="lg" onClick={onDone}>
+      <Button variant="primary" fullWidth size="lg" className="min-h-14" onClick={onDone}>
         Done
       </Button>
     </div>

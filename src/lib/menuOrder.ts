@@ -37,18 +37,26 @@ export function sortByCategory<T extends { name: string; category: string | null
  * same menu the same way: hair services, beard services, de-tan, clean-up, everything else, then the combos.
  * Services that fall in the same place keep the order they came in.
  */
+const HAIRCUT = /hair\s*-?cut/
+const HAIR_COLOUR = /hair\s*-?colou?r/
+const HAIR_SPA = /hair\s*-?spa/
+const BEARD_TRIM = /beard\s*(trim|shape)|trim.*beard/
+const BEARD_COLOUR = /beard\s*colou?r/
+const BEARD_SPA = /beard\s*spa/
+const DETAN = /\bd(e)?[-\s]?tan/
+const CLEANUP = /clean-?\s?up/
 const BILLING_ORDER: RegExp[] = [
   // Hair
-  /hair\s*-?cut/,
-  /hair\s*-?colou?r/,
-  /hair\s*-?spa/,
+  HAIRCUT,
+  HAIR_COLOUR,
+  HAIR_SPA,
   // Beard
-  /beard\s*(trim|shape)|trim.*beard/,
-  /beard\s*colou?r/,
-  /beard\s*spa/,
+  BEARD_TRIM,
+  BEARD_COLOUR,
+  BEARD_SPA,
   // De-tan, then clean-up
-  /de-?\s?tan/,
-  /clean-?\s?up/,
+  DETAN,
+  CLEANUP,
   // After clean-up
   /smooth/,
   /perm/,
@@ -57,6 +65,9 @@ const BILLING_ORDER: RegExp[] = [
 ]
 const OTHER = BILLING_ORDER.length
 const COMBOS = OTHER + 1
+/** Any other hair or beard service sits at the end of its own group (worked out from the list, so it can't drift). */
+const HAIR_OTHER = BILLING_ORDER.indexOf(HAIR_SPA) + 0.5
+const BEARD_OTHER = BILLING_ORDER.indexOf(BEARD_SPA) + 0.5
 const BEARD_ANY = /beard|moustache|mustache|shave/
 const HAIR_ANY = /hair|head|colou?r|styl/
 
@@ -70,8 +81,8 @@ function billingRank(name: string, category: string | null | undefined): number 
   if (at >= 0) return at
   // Not one of the named services: a saved Combo goes last; any other hair or beard service stays with its group.
   if (categoryOf(name, category) === "Combo") return COMBOS
-  if (BEARD_ANY.test(n)) return 7.5
-  if (HAIR_ANY.test(n)) return 4.5
+  if (BEARD_ANY.test(n)) return BEARD_OTHER
+  if (HAIR_ANY.test(n)) return HAIR_OTHER
   return OTHER
 }
 

@@ -6,6 +6,7 @@ import { useAsyncData } from "../../../hooks/useAsyncData"
 import { PhoneInput } from "../../../components/ui"
 import { isValidPhone } from "../../../lib/phone"
 import { useAdminActions } from "../hooks/useAdminActions"
+import { CollapsiblePanel } from "./CollapsiblePanel"
 
 const MAX_NUMBERS = 3
 
@@ -33,6 +34,7 @@ const REPORTS = [
 
 type ReportKey = (typeof REPORTS)[number]["key"]
 
+const DEFAULT_FORMATS: adminApi.ReportFormats = { daily: "excel", weekly: "excel", monthly: "excel" }
 const DEFAULT_TIMES: adminApi.ReportTimes = { dailyTime: "21:30", weeklyDay: 1, weeklyTime: "09:00", monthlyDay: 1, monthlyTime: "09:00" }
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
 const DAYS_OF_MONTH = Array.from({ length: 28 }, (_, i) => i + 1)
@@ -71,8 +73,8 @@ export function WhatsappPanel() {
   const [billFormat, setBillFormat] = useState<"text" | "image">("text")
   const [dirty, setDirty] = useState(false)
   const [testing, setTesting] = useState(false)
-  const [excel, setExcel] = useState(true)
   const [times, setTimes] = useState<adminApi.ReportTimes>(DEFAULT_TIMES)
+  const [formats, setFormats] = useState<adminApi.ReportFormats>(DEFAULT_FORMATS)
   const [from, setFrom] = useState(todayIst)
   const [to, setTo] = useState(todayIst)
   const [downloading, setDownloading] = useState(false)
@@ -87,8 +89,8 @@ export function WhatsappPanel() {
     setOn({ daily: loaded.daily, weekly: loaded.weekly, monthly: loaded.monthly })
     setMode(loaded.mode)
     setBillFormat(loaded.billFormat)
-    setExcel(loaded.excel)
     setTimes(loaded.times ?? DEFAULT_TIMES)
+    setFormats(loaded.formats ?? DEFAULT_FORMATS)
   }, [loaded, dirty])
 
   const filled = phones.filter((p) => p !== "")
@@ -99,22 +101,18 @@ export function WhatsappPanel() {
   }
 
   const save = async () => {
-    await adminApi.saveWhatsapp({ phones: filled, ...on, excel, times, mode, billFormat })
+    await adminApi.saveWhatsapp({ phones: filled, ...on, times, formats, mode, billFormat })
     setDirty(false)
     await status.reload()
   }
 
   return (
-    <section className="settings-panel settings-whatsapp">
-      <div className="settings-panel-number">04</div>
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <div className="font-display font-800 text-2xl tracking-wider uppercase">WhatsApp</div>
-          <div className="mt-1 text-xs text-[var(--text-muted)]">
-            Choose how customers receive their bill. Only one way can be on at a time, or turn both off.
-          </div>
-        </div>
-        {loaded && (
+    <CollapsiblePanel
+      className="settings-whatsapp"
+      title="WhatsApp"
+      summary="Choose how customers receive their bill. Only one way can be on at a time, or turn both off."
+      badge={
+        loaded && (
           <span
             className={`inline-flex min-w-[7.5rem] items-center justify-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1 text-[10px] uppercase tracking-widest ${
               loaded.configured
@@ -125,9 +123,9 @@ export function WhatsappPanel() {
             {loaded.configured ? <CheckCircle2 size={12} /> : <AlertCircle size={12} />}
             {loaded.configured ? "Connected" : "Not set up"}
           </span>
-        )}
-      </div>
-
+        )
+      }
+    >
       {loaded?.paused && (
         <div role="alert" className="mt-4 flex flex-wrap items-start gap-3 rounded-xl border border-[rgba(224,96,96,0.35)] bg-[rgba(224,96,96,0.08)] p-4">
           <AlertCircle size={18} className="mt-0.5 shrink-0 text-[#E06060]" />
@@ -202,7 +200,7 @@ export function WhatsappPanel() {
       {mode !== "off" && (
         <div className="mt-4">
           <div className="admin-kicker mb-2">Bill looks like</div>
-          <div className="admin-segment w-fit max-w-full">
+          <div className="admin-choice">
             {(
               [
                 ["text", "Text message", MessageSquareText],
@@ -365,6 +363,38 @@ export function WhatsappPanel() {
                       }}
                     />
                     <span className="text-[10px] text-[var(--text-muted)]">Indian time</span>
+                    <div className="mt-1 w-full">
+                      <div className="mb-1.5 text-[11px] text-[var(--text-muted)]">Report looks like</div>
+                      <div className="admin-choice" role="radiogroup" aria-label={`How the ${r.label.toLowerCase()} report looks`}>
+                        {(
+                          [
+                            ["text", "Text message", MessageSquareText],
+                            ["excel", "Message with Excel", FileSpreadsheet],
+                          ] as const
+                        ).map(([value, label, Icon]) => (
+                          <button
+                            key={value}
+                            type="button"
+                            role="radio"
+                            aria-checked={formats[r.key] === value}
+                            className={formats[r.key] === value ? "active" : ""}
+                            onClick={() => {
+                              setFormats({ ...formats, [r.key]: value })
+                              setDirty(true)
+                            }}
+                          >
+                            <span className="flex items-center gap-2">
+                              <Icon size={14} /> {label}
+                            </span>
+                          </button>
+                        ))}
+                      </div>
+                      <div className="mt-1.5 text-[11px] leading-snug text-[var(--text-muted)]">
+                        {formats[r.key] === "excel"
+                          ? "The summary message with the full Excel report attached (every branch, bill, customer, service, product, stylist, expense and payout for the period)."
+                          : "Only the summary message: revenue, customers, tips, expenses, payouts, net in hand and every branch."}
+                      </div>
+                    </div>
                   </div>
                 )}
               </div>
@@ -374,32 +404,10 @@ export function WhatsappPanel() {
       </div>
 
       <div className="mt-5 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-soft)] p-4">
-        <button
-          type="button"
-          role="checkbox"
-          aria-checked={excel}
-          className="flex w-full items-center gap-3 text-left"
-          onClick={() => {
-            setExcel(!excel)
-            setDirty(true)
-          }}
-        >
-          <span
-            className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md border ${
-              excel ? "border-[#3D6FA8] bg-[#3D6FA8] text-white" : "border-[var(--border)] text-transparent"
-            }`}
-          >
-            <CheckCircle2 size={14} />
-          </span>
-          <span className="min-w-0">
-            <span className="flex items-center gap-2 text-sm font-600">
-              <FileSpreadsheet size={15} /> Attach the full Excel report
-            </span>
-            <span className="block text-[11px] leading-snug text-[var(--text-muted)]">
-              Every branch, customer, bill, service, product, stylist, expense and payout for the period, in one file. 
-            </span>
-          </span>
-        </button>
+        <div className="admin-kicker">Download or test a report</div>
+        <div className="mt-1 text-[11px] leading-snug text-[var(--text-muted)]">
+          Pick any dates. Download Excel saves the full report; Send to WhatsApp sends one now the way the daily report is set above.
+        </div>
 
         <div className="mt-5 grid gap-3 sm:grid-cols-2">
           <label className="block">
@@ -579,6 +587,6 @@ export function WhatsappPanel() {
         )}
       </div>
       {actions.feedback}
-    </section>
+    </CollapsiblePanel>
   )
 }

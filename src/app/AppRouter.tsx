@@ -1,5 +1,5 @@
 import { useState, useCallback, useEffect, lazy, Suspense } from "react"
-import { Screen, Stylist, Customer, Session } from "../types"
+import { Screen, Stylist, Session } from "../types"
 import { staffApi } from "../lib/api"
 import { ApiError } from "../lib/api/http"
 import { mapSession, toApiMode } from "../lib/mappers"
@@ -18,7 +18,6 @@ import PINEntry from "../screens/auth/PINEntry"
 import Welcome from "../screens/customer/Welcome"
 import CustomerName from "../screens/customer/CustomerName"
 import CustomerPhone from "../screens/customer/CustomerPhone"
-import Loyalty from "../screens/customer/Loyalty"
 import StylistSelection from "../screens/customer/StylistSelection"
 // import ServiceSelection from "../screens/customer/ServiceSelection" // restore with the "what are you here for?" step
 
@@ -69,7 +68,6 @@ const ALWAYS_DARK: AppScreen[] = [
   "customer-name",
   "customer-phone",
   "customer-services",
-  "loyalty",
   "stylist-selection",
   "session-ready",
   "manager-entry",
@@ -179,7 +177,6 @@ function AppScreens({ onScreen }: { onScreen: (screen: string) => void }) {
   const [role, setRole] = useState<"stylist" | "manager">(
     auth?.role === "MANAGER" ? "manager" : "stylist",
   )
-  const [currentCustomer, setCurrentCustomer] = useState<Customer | null>(null)
   const [customerName, setCustomerName] = useState("")
   const [customerPhone, setCustomerPhone] = useState<string | undefined>()
   /** A returning customer picked from the saved numbers (instead of typing the number). */
@@ -302,29 +299,6 @@ function AppScreens({ onScreen }: { onScreen: (screen: string) => void }) {
     setQuickBill(false)
     setClosingSession(session)
     nav("close-session")
-  }
-
-  const lookupLoyalty = async (name: string, phone?: string, customerId?: string): Promise<Customer> => {
-    const blank: Customer = {
-      name,
-      phone,
-      visitCount: 0,
-      loyaltyTarget: 6,
-      rewardReady: false,
-    }
-    if (!phone && !customerId) return blank
-    try {
-      const res = customerId ? await staffApi.lookupCustomerById(customerId) : await staffApi.lookupCustomer((phone ?? "").replace(/\s+/g, ""))
-      return {
-        ...blank,
-        visitCount: res.visitCount,
-        loyaltyTarget: res.loyaltyTarget,
-        rewardReady: res.rewardReady,
-      }
-    } catch {
-      // Loyalty is a nicety; never block a customer from starting a session.
-      return blank
-    }
   }
 
   const startSession = async (stylist: Stylist) => {
@@ -535,15 +509,14 @@ function AppScreens({ onScreen }: { onScreen: (screen: string) => void }) {
     return (
       <CustomerPhone
         customerName={customerName}
-        onContinue={async (phone, customerId) => {
+        onContinue={(phone, customerId) => {
           setCustomerPhone(phone)
           setCustomerPickedId(customerId)
           setStartError(null)
-          setCurrentCustomer(await lookupLoyalty(customerName, phone, customerId))
           // The "what are you here for?" step is switched off (felt long for customers).
           // To bring it back: use nav("customer-services") here, restore the block below,
           // and see the steps notes in CustomerName.tsx / CustomerPhone.tsx.
-          nav("loyalty")
+          nav("stylist-selection")
           // nav("customer-services")
         }}
         onBack={() => nav("customer-name")}
@@ -559,10 +532,10 @@ function AppScreens({ onScreen }: { onScreen: (screen: string) => void }) {
       <ServiceSelection
         selected={pickedServices}
         onChange={setPickedServices}
-        onContinue={() => nav("loyalty")}
+        onContinue={() => nav("stylist-selection")}
         onSkip={() => {
           setPickedServices([])
-          nav("loyalty")
+          nav("stylist-selection")
         }}
         onBack={() => nav("customer-phone")}
       />
@@ -570,32 +543,13 @@ function AppScreens({ onScreen }: { onScreen: (screen: string) => void }) {
   }
   */
 
-  if (screen === "loyalty" && currentCustomer) {
-    return (
-      <Loyalty
-        customer={currentCustomer}
-        onContinue={() => nav("stylist-selection")}
-        onSkip={() => nav("stylist-selection")}
-        onCancel={() => {
-          // Nothing has been saved yet (the session starts at stylist selection), so just reset.
-          setCustomerName("")
-          setCustomerPhone(undefined)
-          setCustomerPickedId(undefined)
-          setCurrentCustomer(null)
-          setPickedServices([])
-          nav("welcome")
-        }}
-      />
-    )
-  }
-
   if (screen === "stylist-selection") {
     return (
       <StylistSelection
         busy={startingSession}
         error={startError}
         onSelect={(stylist) => void startSession(stylist)}
-        onBack={() => nav("loyalty")}
+        onBack={() => nav("customer-phone")}
       />
     )
   }
@@ -611,11 +565,11 @@ function AppScreens({ onScreen }: { onScreen: (screen: string) => void }) {
           )
           await refresh()
           setEditingSession(null)
-          nav("manager-sessions")
+          nav(role === "manager" ? "manager-sessions" : "stylist-home")
         }}
         onCancel={() => {
           setEditingSession(null)
-          nav("manager-sessions")
+          nav(role === "manager" ? "manager-sessions" : "stylist-home")
         }}
       />
     )
@@ -720,6 +674,10 @@ function AppScreens({ onScreen }: { onScreen: (screen: string) => void }) {
       <StylistHome
         stylist={loggedInStylist}
         onCloseSession={handleCloseSession}
+        onEditSession={(session) => {
+          setEditingSession(session)
+          nav("edit-session")
+        }}
         onStartCustomer={() => nav("welcome")}
         onNav={handleStylistNav}
         navTab={stylistNavTab}

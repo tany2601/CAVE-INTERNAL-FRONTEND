@@ -13,6 +13,7 @@ const WEEKDAYS = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"]
 /**
  * Pick a custom date range: tap a start day, then an end day. A one-day range is a double tap.
  * Opens as a popover under its button; nothing is applied until both ends are chosen.
+ * Days after today cannot be picked (a report for a day that has not happened yet is always empty).
  */
 export function DateRangePicker({
   value,
@@ -90,6 +91,7 @@ export function DateRangePicker({
   }, [view])
 
   const pick = (key: string) => {
+    if (key > today) return
     if (!draft.from || draft.to) return setDraft({ from: key }) // start a new range
     if (key < draft.from) return setDraft({ from: key }) // earlier than start: restart there
     const next = { from: draft.from, to: key }
@@ -146,8 +148,9 @@ export function DateRangePicker({
             </div>
             <button
               type="button"
-              className="admin-icon-button"
+              className="admin-icon-button disabled:pointer-events-none disabled:opacity-30"
               aria-label="Next month"
+              disabled={toDayKey(new Date(view.getFullYear(), view.getMonth() + 1, 1)) > today}
               onClick={() => setView(new Date(view.getFullYear(), view.getMonth() + 1, 1))}
             >
               <ChevronRight size={15} />
@@ -166,8 +169,12 @@ export function DateRangePicker({
                   key={key}
                   type="button"
                   onClick={() => pick(key)}
+                  disabled={key > today}
+                  aria-disabled={key > today}
                   className={`h-9 text-xs transition-colors ${
-                    key === draft.from || key === draft.to
+                    key > today
+                      ? "cursor-not-allowed text-[var(--text-faint)] opacity-40 rounded-lg"
+                      : key === draft.from || key === draft.to
                       ? "bg-[var(--text)] text-[var(--bg)] font-600 rounded-lg"
                       : inRange(key)
                         ? "bg-[var(--elevated)] text-[var(--text)]"

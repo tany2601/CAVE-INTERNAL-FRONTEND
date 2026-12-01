@@ -8,7 +8,6 @@ export type Screen =
   | 'welcome'
   | 'customer-name'
   | 'customer-phone'
-  | 'loyalty'
   | 'stylist-selection'
   | 'session-ready'
   | 'stylist-home'
@@ -89,16 +88,8 @@ export interface Session {
   gstin?: string;
   gst?: ApiSessionGst;
   isEdited?: boolean;
-  /** This is the customer's free-haircut visit (every 6th): their haircut bills at ₹0. */
+  /** Only on old bills from when the 6th visit was free: that haircut stays at ₹0 if the bill is edited. */
   freeVisit?: boolean;
-}
-
-export interface Customer {
-  name: string;
-  phone?: string;
-  visitCount: number;
-  loyaltyTarget: number;
-  rewardReady: boolean;
 }
 
 export interface Expense {
@@ -110,13 +101,14 @@ export interface Expense {
   addedBy: string;
   time: Date;
   employeeId?: string;
+  /** Picture of the bill, when one was added. */
+  receiptUrl?: string;
 }
 
 export interface AppState {
   screen: Screen;
   role?: Role;
   loggedInStylist?: Stylist;
-  currentCustomer?: Customer;
   selectedStylist?: Stylist;
   closingSession?: Session;
   openingBalanceDone: boolean;

@@ -169,8 +169,8 @@ export default function CloseSession({ session, onComplete, onCancel, productOnl
   const qtyOf = (id: string) => selectedServices.filter((item) => item.id === id).length
 
   // Same arithmetic as the server (paise-exact), so the bill shown here is the bill that gets saved.
-  // Menu items are billed at today's menu price. On the customer's free (6th) visit the cheapest
-  // haircut is ₹0, which also applies when a manager adds it later while editing the bill.
+  // Menu items are billed at today's menu price. (An old bill from when the 6th visit was free keeps its haircut
+  // at ₹0 when edited; no new bill is ever free.)
   const serviceColors = assignServiceColors(SERVICES.map((s) => s.name))
   const colorOf = (name: string) => serviceColors.get(name) ?? "#475569"
   const menuPrice = new Map(SERVICES.map((service) => [service.id, service.price]))
@@ -375,18 +375,6 @@ export default function CloseSession({ session, onComplete, onCancel, productOnl
           )}
           {!productOnly && showIn("services") && (
             <>
-          {session.freeVisit && (
-            <div
-              role="status"
-              className="border border-[var(--border)] bg-[var(--surface)] px-4 py-3 text-xs leading-relaxed text-[var(--text-secondary)]"
-            >
-              <span className="font-display font-700 uppercase tracking-wider text-[var(--text)]">Free visit</span>
-              {" · "}
-              {freeIndex >= 0
-                ? `The haircut is on us (${formatAmount(0)}). Everything else is charged as usual.`
-                : "This is the customer's free visit. Add a Haircut and it bills at ₹0."}
-            </div>
-          )}
           <div>
             <SectionLabel>Most selected</SectionLabel>
             <div className="flex gap-2 overflow-x-auto pb-1">

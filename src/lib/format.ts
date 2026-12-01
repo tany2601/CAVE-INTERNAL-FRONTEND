@@ -43,3 +43,14 @@ export const formatMinutes = (mins: number): string => {
 /** How long a finished session took, from its start to when it was closed. */
 export const sessionMinutes = (start: Date, end?: Date): number =>
   end ? Math.max(0, Math.round((end.getTime() - start.getTime()) / 60000)) : 0
+
+/** A short amount for tight spaces (chart labels): ₹850, ₹12.3k, ₹1.5L, ₹2.1Cr. Rounded, never longer than ~6 characters. */
+export function compactAmount(value: number): string {
+  const sign = value < 0 ? "-" : ""
+  const v = Math.abs(value)
+  const trim = (n: number) => String(Math.round(n * 10) / 10)
+  if (v < 1000) return `${sign}₹${Math.round(v)}`
+  if (v < 100_000) return `${sign}₹${trim(v / 1000)}k`
+  if (v < 10_000_000) return `${sign}₹${trim(v / 100_000)}L`
+  return `${sign}₹${trim(v / 10_000_000)}Cr`
+}

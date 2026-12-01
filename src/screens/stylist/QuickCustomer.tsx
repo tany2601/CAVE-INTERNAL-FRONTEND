@@ -140,7 +140,7 @@ export default function QuickCustomer({
               </>
             )}
             <div className="text-xs leading-relaxed text-[var(--text-muted)]">
-              The bill is sent to this number on WhatsApp, and it counts the customer's visits towards a free haircut.
+              The bill is sent to this number on WhatsApp, and the visit is counted for the customer.
             </div>
             {picked && picked.visits > 0 && (
               <div role="status" className="border border-[#4CAF86]/40 bg-[#4CAF86]/10 px-3 py-2 text-sm text-[var(--text)]">

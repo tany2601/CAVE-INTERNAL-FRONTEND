@@ -138,6 +138,7 @@ export interface ApiExpense {
   amount: number
   paymentMode: ApiPaymentMode
   employeeId: string | null
+  receiptUrl?: string | null
   addedBy: string
   createdAt: string
 }
@@ -211,8 +212,6 @@ export interface CustomerLookupResponse {
   found: boolean
   name?: string
   visitCount: number
-  loyaltyTarget: number
-  rewardReady: boolean
 }
 
 export interface CloseSessionPayload {
@@ -319,6 +318,7 @@ export interface ApiTransaction {
   description: string
   amount: number
   paymentMode: ApiPaymentMode
+  receiptUrl?: string | null
   employeeId: string | null
   employee: { id: string; name: string } | null
   createdBy: { id: string; name: string } | null

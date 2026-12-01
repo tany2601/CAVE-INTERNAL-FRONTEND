@@ -5,6 +5,7 @@ import type { WhatsappAudience } from "../../../lib/api/admin"
 import { useAsyncData } from "../../../hooks/useAsyncData"
 import { useImageUpload } from "../../../hooks/useImageUpload"
 import { useAdminActions } from "../hooks/useAdminActions"
+import { CollapsiblePanel } from "./CollapsiblePanel"
 
 const MAX_LENGTH = 600
 
@@ -56,15 +57,11 @@ export function OffersPanel() {
           .join(", ")
 
   return (
-    <section className="settings-panel settings-offers">
-      <div className="settings-panel-number">05</div>
-      <div>
-        <div className="font-display font-800 text-2xl tracking-wider uppercase">Send an offer</div>
-        <div className="mt-1 text-xs text-[var(--text-muted)]">
-          Message your customers on WhatsApp about a deal, with an optional picture.
-        </div>
-      </div>
-
+    <CollapsiblePanel
+      className="settings-offers"
+      title="Send an offer"
+      summary="Message your customers on WhatsApp about a deal, with an optional picture."
+    >
       {status.data && !ready && (
         <div className="mt-4 rounded-xl border border-[var(--border)] bg-[var(--surface-soft)] p-4 text-xs leading-relaxed text-[var(--text-secondary)]">
           Offers are sent through the WhatsApp Business API. Turn on <b>Automatic</b> in the WhatsApp card above (and
@@ -232,7 +229,7 @@ export function OffersPanel() {
         )}
       </div>
       {actions.feedback}
-    </section>
+    </CollapsiblePanel>
   )
 }
 

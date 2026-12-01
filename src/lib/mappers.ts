@@ -93,4 +93,5 @@ export const mapExpense = (e: ApiExpense): Expense => ({
   addedBy: e.addedBy,
   time: new Date(e.createdAt),
   employeeId: e.employeeId ?? undefined,
+  receiptUrl: e.receiptUrl ?? undefined,
 })

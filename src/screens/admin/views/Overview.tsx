@@ -11,6 +11,7 @@ import { useState } from "react"
 import { adminApi } from "../../../lib/api"
 import { useAsyncData } from "../../../hooks/useAsyncData"
 import { formatMoney } from "../adminTypes"
+import { compactAmount } from "../../../lib/format"
 import type { DateRange } from "../components"
 import { AdminPage, AsyncNotice, BranchPulseCard, DateRangePicker, PageHeading, AdminCard, CardHeader, MetricCard, CompactMetric, PeriodTabs } from "../components"
 import type { Period } from "../types"
@@ -131,29 +132,32 @@ export function Overview({
         )}
       </section>
 
-      <div className="grid xl:grid-cols-[1.35fr_1fr] gap-3">
+      <div className="grid grid-cols-[minmax(0,1fr)] xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] gap-3">
         <AdminCard className="p-5">
           <CardHeader title="Weekly revenue" meta="Monday — Sunday" />
           {weeklyRevenue.every((day) => !day.value) && (
             <EmptyNote className="mt-5">No revenue recorded this week yet.</EmptyNote>
           )}
           <div
-            className={`h-52 flex items-end gap-2 sm:gap-3 mt-6 ${
+            className={`h-52 w-full min-w-0 flex items-end gap-1.5 sm:gap-3 mt-6 ${
               weeklyRevenue.every((day) => !day.value) ? "opacity-40" : ""
             }`}
           >
             {weeklyRevenue.map((item) => {
               const max = Math.max(1, ...weeklyRevenue.map((day) => day.value))
               return (
-                <div key={item.day} className="flex-1 h-full flex flex-col justify-end">
-                  <div className="text-[9px] text-center text-[var(--text-muted)] mb-2">
-                    {item.value >= 1000 ? `₹${item.value / 1000}k` : `₹${item.value}`}
+                <div key={item.day} className="min-w-0 flex-1 h-full flex flex-col justify-end">
+                  <div
+                    title={formatMoney(item.value)}
+                    className="mb-2 overflow-hidden text-ellipsis whitespace-nowrap text-center text-[9px] text-[var(--text-muted)]"
+                  >
+                    {compactAmount(item.value)}
                   </div>
                   <div
                     className="w-full bg-[var(--text)] opacity-75 rounded-t-lg min-h-1"
                     style={{ height: `${Math.max(3, (item.value / max) * 100)}%` }}
                   />
-                  <div className="text-[9px] text-center text-[var(--text-muted)] mt-2">
+                  <div className="mt-2 truncate text-center text-[9px] text-[var(--text-muted)]">
                     {item.day}
                   </div>
                 </div>

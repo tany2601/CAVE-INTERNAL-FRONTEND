@@ -26,6 +26,5 @@ export const BACKDROPS = {
   name: "/images/photos/1503951914875-452162b0f3f1.jpg",
   phone: "/images/photos/1585747860715-2ba37e788b70.jpg",
   services: "/images/photos/1621605815971-fbc98d665033.jpg",
-  loyalty: "/images/photos/1622286342621-4bd786c2447c.jpg",
   stylists: "/images/photos/1599351431202-1e0f0137899a.jpg",
 }

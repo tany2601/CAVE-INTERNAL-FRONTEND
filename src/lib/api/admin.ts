@@ -183,11 +183,12 @@ export const createTransaction = (body: {
   amount: number
   paymentMode: ApiPaymentMode
   employeeId?: string
+  receiptUrl?: string
 }) => request<unknown>("POST", "/admin/transactions", { body })
 
 export const updateTransaction = (
   id: string,
-  body: { description?: string; amount?: number; paymentMode?: ApiPaymentMode },
+  body: { description?: string; amount?: number; paymentMode?: ApiPaymentMode; receiptUrl?: string | null },
 ) => request<unknown>("PATCH", `/admin/transactions/${id}`, { body })
 
 // ── Admin account ────────────────────────────────────────────────────
@@ -287,7 +288,7 @@ export const deleteChecklistTask = (id: string) =>
 export const getAdminProfile = () => request<AdminProfile>("GET", "/admin/auth/me")
 
 /** Uploads a staff / branch photo to Supabase Storage and returns its public URL. */
-export const uploadImage = (file: File, folder: "staff" | "branches" | "products" | "offers") => {
+export const uploadImage = (file: File, folder: "staff" | "branches" | "products" | "offers" | "receipts") => {
   const form = new FormData()
   form.append("file", file)
   return request<{ url: string }>("POST", "/admin/uploads/image", {
@@ -311,6 +312,13 @@ export interface ReportTimes {
   monthlyTime: string
 }
 
+/** How each scheduled report goes out: a text message, or the message with the Excel file. */
+export interface ReportFormats {
+  daily: "text" | "excel"
+  weekly: "text" | "excel"
+  monthly: "text" | "excel"
+}
+
 export interface WhatsappStatus {
   /** True once the server has its WhatsApp keys; nothing can be sent before that. */
   configured: boolean
@@ -321,9 +329,8 @@ export interface WhatsappStatus {
   daily: boolean
   weekly: boolean
   monthly: boolean
-  /** Send the full Excel report with each report message. */
-  excel: boolean
   times: ReportTimes
+  formats: ReportFormats
   /** Sending is paused (WhatsApp complained, or the token failed); null when running normally. */
   paused: { until: string; reason: string } | null
   pausedScope: "all" | "offers" | null
@@ -351,7 +358,7 @@ export interface WhatsappMessageRow {
 export const getWhatsapp = () => request<WhatsappStatus>("GET", "/admin/whatsapp")
 
 export const saveWhatsapp = (
-  body: Pick<WhatsappStatus, "phones" | "daily" | "weekly" | "monthly" | "excel" | "times" | "mode" | "billFormat">,
+  body: Pick<WhatsappStatus, "phones" | "daily" | "weekly" | "monthly" | "times" | "formats" | "mode" | "billFormat">,
 ) =>
   request<WhatsappStatus>("PUT", "/admin/whatsapp", { body })
 
@@ -468,6 +475,18 @@ export const downloadAssistantReport = (from: string, to: string, branchId: stri
   requestBlob(
     `/admin/assistant/report?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}${branchId ? `&branchId=${encodeURIComponent(branchId)}` : ""}`,
   )
+
+// ── Accountant reports ───────────────────────────────────────────────
+
+const branchQuery = (branchId: string | null) => (branchId ? `&branchId=${encodeURIComponent(branchId)}` : "")
+
+/** Every bill of a branch (or all) over any dates, for the CA: bill and invoice numbers, GST and totals. */
+export const downloadBillReport = (from: string, to: string, branchId: string | null) =>
+  requestBlob(`/admin/reports/accountant/bills?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}${branchQuery(branchId)}`)
+
+/** The month-by-month summary (sales, GST, tips, expenses, payouts) from one month to another, "YYYY-MM". */
+export const downloadMonthlySummary = (from: string, to: string, branchId: string | null) =>
+  requestBlob(`/admin/reports/accountant/monthly?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}${branchQuery(branchId)}`)
 
 // ── Clear database ───────────────────────────────────────────────────
 

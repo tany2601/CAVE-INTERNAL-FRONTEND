@@ -208,7 +208,7 @@ input, textarea, [contenteditable] { -webkit-user-select: text; user-select: tex
 
 .pin-filled { animation: pin-fill 0.15s ease; }
 
-/* Loyalty progress */
+/* Progress bar fill */
 @keyframes progress-fill {
   from { width: 0; }
 }
@@ -406,6 +406,46 @@ input, textarea, [contenteditable] { -webkit-user-select: text; user-select: tex
 .admin-segment button.active {
   color: var(--bg);
   background: var(--text);
+}
+
+/* Two or three clear choices side by side on a wide screen, stacked with a gap on a phone (nothing is cut off). */
+.admin-choice {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.5rem;
+  width: 100%;
+}
+
+@media (min-width: 640px) {
+  .admin-choice {
+    display: inline-grid;
+    grid-template-columns: repeat(2, max-content);
+    width: auto;
+    max-width: 100%;
+  }
+}
+
+.admin-choice button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  padding: 0.35rem 1rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: 0.75rem;
+  background: var(--surface-soft);
+  color: var(--text-muted);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.admin-choice button.active {
+  color: var(--bg);
+  background: var(--text);
+  border-color: var(--text);
 }
 
 .admin-primary-button,
@@ -1304,7 +1344,8 @@ input, textarea, [contenteditable] { -webkit-user-select: text; user-select: tex
 .settings-branch-pins,
 .settings-staff,
 .settings-whatsapp,
-.settings-offers {
+.settings-offers,
+.settings-accountant {
   grid-column: span 12;
 }
 

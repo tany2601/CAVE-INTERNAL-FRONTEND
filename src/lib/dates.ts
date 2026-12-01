@@ -24,3 +24,10 @@ export function formatRange(from: string, to: string): string {
   const sameYear = from.slice(0, 4) === to.slice(0, 4)
   return `${formatDayKey(from, !sameYear)} – ${formatDayKey(to, true)}`
 }
+
+/** The day `days` after (or before, when negative) a YYYY-MM-DD day. */
+export const addDays = (key: string, days: number): string => {
+  const d = parseDayKey(key)
+  d.setDate(d.getDate() + days)
+  return toDayKey(d)
+}

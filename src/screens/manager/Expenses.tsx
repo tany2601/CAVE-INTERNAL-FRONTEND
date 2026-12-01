@@ -1,7 +1,7 @@
 import { EmptyNote } from "../../components/ui"
 import { sumMoney } from "../../lib/money"
 import { useState } from "react"
-import { Button, PayLabel, SectionLabel } from "../../components/ui"
+import { Button, PayLabel, ReceiptLink, ReceiptPicker, SectionLabel } from "../../components/ui"
 import { formatAmount, formatTime } from "../../lib/format"
 import { useBranchData } from "../../context/BranchDataContext"
 import { staffApi } from "../../lib/api"
@@ -87,6 +87,11 @@ export default function Expenses({ onNav, navTab }: Props) {
                     <div className="text-[10px] text-[var(--text-faint)]">
                       {exp.addedBy} · {formatTime(exp.time)}
                     </div>
+                    {exp.receiptUrl && (
+                      <div className="mt-1.5">
+                        <ReceiptLink url={exp.receiptUrl} />
+                      </div>
+                    )}
                   </div>
                   <button
                     type="button"
@@ -136,6 +141,7 @@ export default function Expenses({ onNav, navTab }: Props) {
               amount: exp.amount,
               paymentMode: toApiMode(exp.paymentMode),
               employeeId: exp.employeeId,
+              receiptUrl: exp.receiptUrl,
             })
             await refresh()
             setShowAdd(false)
@@ -153,6 +159,7 @@ export default function Expenses({ onNav, navTab }: Props) {
               description: exp.description,
               amount: exp.amount,
               paymentMode: toApiMode(exp.paymentMode),
+              receiptUrl: exp.receiptUrl ?? null,
             })
             await refresh()
             setEditing(null)
@@ -201,7 +208,7 @@ function AddExpenseSheet({
   /** Set when correcting an existing entry: the type and employee stay as recorded. */
   initial?: Expense
   onSave: (
-    e: Pick<Expense, "type" | "description" | "amount" | "paymentMode" | "employeeId">,
+    e: Pick<Expense, "type" | "description" | "amount" | "paymentMode" | "employeeId" | "receiptUrl">,
   ) => Promise<void>
   onClose: () => void
 }) {
@@ -210,6 +217,8 @@ function AddExpenseSheet({
   const [amount, setAmount] = useState(initial ? String(initial.amount) : "")
   const [mode, setMode] = useState<"cash" | "gpay">(initial?.paymentMode ?? "cash")
   const [empId, setEmpId] = useState(initial?.employeeId ?? "")
+  const [receipt, setReceipt] = useState<string | null>(initial?.receiptUrl ?? null)
+  const [uploading, setUploading] = useState(false)
   const editing = !!initial
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -225,6 +234,7 @@ function AddExpenseSheet({
         amount: Number(amount),
         paymentMode: mode,
         employeeId: type === "advance" ? empId : undefined,
+        receiptUrl: receipt ?? undefined,
       })
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not save the expense.")
@@ -356,6 +366,13 @@ function AddExpenseSheet({
               ))}
             </div>
           </div>
+
+          <div>
+            <div className="text-[9px] tracking-widest uppercase text-[var(--text-subtle)] mb-2">
+              Bill picture
+            </div>
+            <ReceiptPicker value={receipt} onChange={setReceipt} upload={staffApi.uploadReceipt} onBusy={setUploading} />
+          </div>
         </div>
 
         <div className="px-5 py-4 border-t border-[var(--border-subtle)] flex-shrink-0">
@@ -368,7 +385,7 @@ function AddExpenseSheet({
             variant="primary"
             fullWidth
             size="lg"
-            disabled={!desc || !amount || saving || (type === "advance" && !empId)}
+            disabled={!desc || !amount || saving || uploading || (type === "advance" && !empId)}
             onClick={save}
           >
             {saving ? "Saving…" : editing ? "Save changes" : "Save Expense"}

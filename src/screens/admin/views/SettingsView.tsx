@@ -15,6 +15,7 @@ import { useAdminPinEditor, useRolePinEditor } from "../../../hooks/usePinEditor
 import { PageHeading, Field, AdminSelect } from "../components"
 import { WhatsappPanel } from "../components/WhatsappPanel"
 import { OffersPanel } from "../components/OffersPanel"
+import { AccountantPanel } from "../components/AccountantPanel"
 import { useAdminActions } from "../hooks/useAdminActions"
 
 /** PIN field that masks the digits until the eye is pressed. */
@@ -87,9 +88,9 @@ export const SettingsView = () => {
               <div className="font-display font-800 text-2xl tracking-wider uppercase">
                 Daily cleaning checklist
               </div>
-              <div className="text-xs text-[var(--text-muted)] mt-1">
+              {/* <div className="text-xs text-[var(--text-muted)] mt-1">
                 Tasks shown to managers and stylists every day.
-              </div>
+              </div> */}
             </div>
             <div className="mt-5 grid min-h-12 grid-cols-[minmax(0,1fr)_auto] overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface-soft)]">
               <Input
@@ -435,6 +436,7 @@ export const SettingsView = () => {
 
           <WhatsappPanel />
           <OffersPanel />
+          <AccountantPanel />
         </div>
       </div>
 

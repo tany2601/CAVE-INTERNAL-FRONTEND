@@ -88,12 +88,20 @@ export const createExpense = (body: {
   amount: number
   paymentMode: ApiPaymentMode
   employeeId?: string
+  receiptUrl?: string
 }) => request<ApiExpense>("POST", "/staff/expenses", { body })
 
 export const updateExpense = (
   id: string,
-  body: { description?: string; amount?: number; paymentMode?: ApiPaymentMode },
+  body: { description?: string; amount?: number; paymentMode?: ApiPaymentMode; receiptUrl?: string | null },
 ) => request<ApiExpense>("PATCH", `/staff/expenses/${id}`, { body })
+
+/** Uploads a picture of an expense bill and returns its address. */
+export const uploadReceipt = (file: File) => {
+  const form = new FormData()
+  form.append("file", file)
+  return request<{ url: string }>("POST", "/staff/uploads/receipt", { body: form }).then((r) => r.url)
+}
 
 export const getStats = (period: "TODAY" | "THIS_WEEK" | "THIS_MONTH") =>
   request<{ period: string; stylists: ApiStylist[] }>("GET", "/staff/stats", {
