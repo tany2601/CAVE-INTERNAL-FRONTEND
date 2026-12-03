@@ -6,6 +6,7 @@ export function AdminSelect({
   options,
   full,
   leading,
+  placeholder,
   className = "",
 }: {
   value: string
@@ -13,6 +14,8 @@ export function AdminSelect({
   options: string[]
   full?: boolean
   leading?: React.ReactNode
+  /** Shown while no option is chosen (value is ""). */
+  placeholder?: string
   className?: string
 }) {
   return (
@@ -21,6 +24,7 @@ export function AdminSelect({
       onChange={onChange}
       options={options}
       leading={leading}
+      placeholder={placeholder}
       className={`admin-select ${full ? "w-full" : "w-full sm:w-52"} ${className}`}
     />
   )

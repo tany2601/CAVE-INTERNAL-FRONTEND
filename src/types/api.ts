@@ -193,6 +193,8 @@ export interface TodayResponse {
   discount?: BranchDiscountConfig
   /** GSTIN, rates and whether prices include GST (Admin → Settings). */
   gst?: GstConfig | null
+  /** Commission paid on the spot (false) or once a month with the salary (true), set in Admin → Team payroll. */
+  payroll?: { commissionAtMonthEnd: boolean }
 }
 
 /** One discount: a percentage or an amount in rupees. */

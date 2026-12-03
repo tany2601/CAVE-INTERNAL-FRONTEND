@@ -19,7 +19,9 @@ interface Props {
 }
 
 export default function Commission({ onNav, navTab }: Props) {
-  const { stylists, refresh } = useBranchData()
+  const { stylists, refresh, payroll } = useBranchData()
+  // The admin can choose to pay commission once a month with the salary: nothing is handed over on the spot then.
+  const atMonthEnd = payroll.commissionAtMonthEnd
   const [paying, setPaying] = useState<Stylist | null>(null)
   /** What the open sheet settles: the day's commission, or tips handed over to the stylist. */
   const [payKind, setPayKind] = useState<"COMMISSION" | "TIP_WITHDRAWAL">("COMMISSION")
@@ -28,14 +30,19 @@ export default function Commission({ onNav, navTab }: Props) {
   const openSheet = (stylist: Stylist, kind: "COMMISSION" | "TIP_WITHDRAWAL") => {
     setPayError(null)
     setPayKind(kind)
+    setPayMode(null)
+    setConfirming(false)
     setPaying(stylist)
   }
-  const [payMode, setPayMode] = useState<"cash" | "gpay">("cash")
+  // Nothing is chosen until the manager taps Cash or GPay: how it was handed over must be a deliberate choice.
+  const [payMode, setPayMode] = useState<"cash" | "gpay" | null>(null)
+  const [confirming, setConfirming] = useState(false)
   const [saving, setSaving] = useState(false)
   const [payError, setPayError] = useState<string | null>(null)
 
   // Records the payout in the backend ledger, then refreshes today's data.
   const markPaid = async (stylist: Stylist) => {
+    if (!payMode) return
     setSaving(true)
     setPayError(null)
     try {
@@ -47,7 +54,9 @@ export default function Commission({ onNav, navTab }: Props) {
       })
       await refresh()
       setPaying(null)
+      setConfirming(false)
     } catch (e) {
+      setConfirming(false)
       setPayError(e instanceof Error ? e.message : "Could not record the payout.")
     } finally {
       setSaving(false)
@@ -69,11 +78,17 @@ export default function Commission({ onNav, navTab }: Props) {
           <div className="font-display font-800 text-2xl tracking-wider text-[var(--text)] mt-0.5">
             Commission
           </div>
+          {atMonthEnd && (
+            <div className="mt-3 border border-[var(--border)] bg-[var(--surface)] px-3 py-2.5 text-[11px] leading-snug text-[var(--text-secondary)]">
+              Commission is paid together with the salary at month end, so there is nothing to hand over on the spot.
+              Tips can still be withdrawn.
+            </div>
+          )}
 
           <div className="flex gap-3 mt-4">
             <div className="flex-1 bg-[var(--surface)] border border-[var(--border-subtle)] rounded-sm p-3">
               <div className="text-[9px] text-[var(--text-subtle)] tracking-widest uppercase mb-1">
-                Pending
+                {atMonthEnd ? "Earned today" : "Pending"}
               </div>
               <div className="font-display font-800 text-xl text-[var(--text)]">
                 {formatAmount(totalPending)}
@@ -113,12 +128,12 @@ export default function Commission({ onNav, navTab }: Props) {
                     </span>
                     <span
                       className={`inline-flex items-center justify-center min-w-[4.75rem] shrink-0 whitespace-nowrap text-[9px] tracking-widest uppercase px-2 py-0.5 rounded-full border ${
-                        s.commissionPaid
+                        s.commissionPaid && !atMonthEnd
                           ? "text-[#4CAF86] border-[rgba(46,125,88,0.25)] bg-[rgba(46,125,88,0.08)]"
                           : "text-[var(--text-secondary)] border-[rgba(128,128,128,0.25)] bg-[rgba(128,128,128,0.08)]"
                       }`}
                     >
-                      {s.commissionPaid ? "Paid" : "Pending"}
+                      {atMonthEnd ? "Month end" : s.commissionPaid ? "Paid" : "Pending"}
                     </span>
                   </div>
                   <div className="text-[10px] text-[var(--text-subtle)] mt-0.5">
@@ -143,7 +158,11 @@ export default function Commission({ onNav, navTab }: Props) {
               </div>
 
               {/* CTA */}
-              {owedOf(s) > 0 ? (
+              {atMonthEnd ? (
+                <div className="border-t border-[var(--border-subtle)] py-3 text-center text-[9px] text-[var(--text-muted)] tracking-widest uppercase">
+                  Paid with salary at month end
+                </div>
+              ) : owedOf(s) > 0 ? (
                 <button
                   className="w-full border-t border-[var(--border-subtle)] py-3 font-display font-700 tracking-[0.2em] uppercase text-xs text-[var(--text)] tap-target active:bg-[var(--text)] active:text-[var(--bg)] transition-all"
                   onClick={() => openSheet(s, "COMMISSION")}
@@ -206,49 +225,58 @@ export default function Commission({ onNav, navTab }: Props) {
               </div>
             </div>
 
-            <div>
-              <div className="text-[9px] text-[var(--text-subtle)] tracking-widest uppercase mb-2">
-                Paid via
-              </div>
-              <div className="flex gap-2">
-                {(["cash", "gpay"] as const).map((m) => (
-                  <button
-                    key={m}
-                    className={`flex-1 h-12 font-display font-700 tracking-wider uppercase text-xs tap-target transition-all rounded-sm ${
-                      payMode === m
-                        ? "bg-[var(--text)] text-[var(--bg)]"
-                        : "bg-[var(--elevated)] border border-[var(--border)] text-[var(--text-muted)]"
-                    }`}
-                    onClick={() => setPayMode(m)}
-                  >
-                    {m === "gpay" ? "GPay" : "Cash"}
-                  </button>
-                ))}
-              </div>
-            </div>
+            {!confirming ? (
+              <>
+                <div>
+                  <div className="text-[9px] text-[var(--text-subtle)] tracking-widest uppercase mb-2">
+                    How was it handed over?
+                  </div>
+                  <div className="flex gap-2">
+                    {(["cash", "gpay"] as const).map((m) => (
+                      <button
+                        key={m}
+                        aria-pressed={payMode === m}
+                        className={`flex-1 h-12 font-display font-700 tracking-wider uppercase text-xs tap-target transition-all rounded-sm ${
+                          payMode === m
+                            ? "bg-[var(--text)] text-[var(--bg)]"
+                            : "bg-[var(--elevated)] border border-[var(--border)] text-[var(--text-muted)]"
+                        }`}
+                        onClick={() => setPayMode(m)}
+                      >
+                        {m === "gpay" ? "GPay" : "Cash"}
+                      </button>
+                    ))}
+                  </div>
+                  {!payMode && <div className="mt-2 text-[11px] text-[var(--text-muted)]">Choose Cash or GPay to continue.</div>}
+                </div>
 
-            {payError && (
-              <div className="text-xs text-[#E06060] tracking-wide text-center">
-                {payError}
-              </div>
+                {payError && <div className="text-xs text-[#E06060] tracking-wide text-center">{payError}</div>}
+                <div className="flex gap-3">
+                  <Button variant="secondary" fullWidth onClick={() => setPaying(null)}>
+                    Cancel
+                  </Button>
+                  <Button variant="primary" fullWidth disabled={!payMode || payAmount <= 0} onClick={() => setConfirming(true)}>
+                    Continue
+                  </Button>
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="border border-[var(--border)] bg-[var(--surface-soft)] p-4 text-center text-sm leading-relaxed text-[var(--text)]">
+                  {isTips ? "Hand over" : "Mark as paid:"} <b>{formatAmount(payAmount)}</b> {isTips ? "of tips" : "commission"} to <b>{paying.name}</b>, paid by{" "}
+                  <b>{payMode === "gpay" ? "GPay" : "Cash"}</b>?
+                  <div className="mt-2 text-[11px] text-[var(--text-muted)]">This is recorded in today's books and cannot be undone here.</div>
+                </div>
+                <div className="flex gap-3">
+                  <Button variant="secondary" fullWidth disabled={saving} onClick={() => setConfirming(false)}>
+                    Back
+                  </Button>
+                  <Button variant="primary" fullWidth disabled={saving} onClick={() => void markPaid(paying)}>
+                    {saving ? "Saving…" : isTips ? "Yes, handed over" : "Yes, paid"}
+                  </Button>
+                </div>
+              </>
             )}
-            <div className="flex gap-3">
-              <Button
-                variant="secondary"
-                fullWidth
-                onClick={() => setPaying(null)}
-              >
-                Cancel
-              </Button>
-              <Button
-                variant="primary"
-                fullWidth
-                disabled={saving || payAmount <= 0}
-                onClick={() => void markPaid(paying)}
-              >
-                {saving ? "Saving…" : isTips ? "Confirm Withdrawal" : "Confirm Paid"}
-              </Button>
-            </div>
           </div>
         </div>
       )}

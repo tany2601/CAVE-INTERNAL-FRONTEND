@@ -186,6 +186,8 @@ export const createTransaction = (body: {
   receiptUrl?: string
 }) => request<unknown>("POST", "/admin/transactions", { body })
 
+export const deleteTransaction = (id: string) => request<{ message: string }>("DELETE", `/admin/transactions/${id}`)
+
 export const updateTransaction = (
   id: string,
   body: { description?: string; amount?: number; paymentMode?: ApiPaymentMode; receiptUrl?: string | null },
@@ -270,6 +272,59 @@ export const createSalaryPayment = (body: {
   via: "CASH" | "GPAY" | "BANK_TRANSFER"
   note?: string
 }) => request<unknown>("POST", "/admin/salary-payments", { body })
+
+// ── Payroll (month by month) ─────────────────────────────────────────
+export interface PayrollRow {
+  id: string
+  name: string
+  branchId: string | null
+  branch: string
+  role: string
+  photoUrl: string | null
+  customers: number
+  minutesWorked: number
+  time: string
+  /** Sales without tips and GST: what commission is worked on. */
+  sales: number
+  salary: number
+  advances: number
+  salaryPaid: number
+  commissionEarned: number
+  commissionPaid: number
+  commissionDue: number
+  tipsEarned: number
+  tipsPaid: number
+  tipsBalance: number
+  toPayWithoutCommission: number
+  toPayWithCommission: number
+}
+
+export interface Payroll {
+  month: string
+  monthLabel: string
+  firstDay: string
+  lastDay: string
+  /** Commission for this month can be paid (the month is over). */
+  commissionPayable: boolean
+  commissionAtMonthEnd: boolean
+  rows: PayrollRow[]
+  totals: Omit<PayrollRow, "id" | "name" | "branchId" | "branch" | "role" | "photoUrl">
+}
+
+export const getPayroll = (query: { month?: string; branchId?: string }) => request<Payroll>("GET", "/admin/payroll", { query })
+
+export const payMonth = (body: {
+  userId: string
+  month: string
+  salaryAmount?: number
+  commissionAmount?: number
+  via: "CASH" | "GPAY" | "BANK_TRANSFER"
+  note?: string
+}) => request<{ employee: string; month: string; via: string; salary: number; commission: number; total: number }>("POST", "/admin/payroll/pay", { body })
+
+export const getPayrollSettings = () => request<{ commissionAtMonthEnd: boolean }>("GET", "/admin/payroll/settings")
+export const savePayrollSettings = (commissionAtMonthEnd: boolean) =>
+  request<{ commissionAtMonthEnd: boolean }>("PUT", "/admin/payroll/settings", { body: { commissionAtMonthEnd } })
 
 // ── Checklist template ───────────────────────────────────────────────
 export const listChecklist = () =>
@@ -483,6 +538,10 @@ const branchQuery = (branchId: string | null) => (branchId ? `&branchId=${encode
 /** Every bill of a branch (or all) over any dates, for the CA: bill and invoice numbers, GST and totals. */
 export const downloadBillReport = (from: string, to: string, branchId: string | null) =>
   requestBlob(`/admin/reports/accountant/bills?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}${branchQuery(branchId)}`)
+
+/** Expenses (with bill pictures), commission and tips over any dates, for one branch or all. */
+export const downloadPaymentsReport = (from: string, to: string, branchId: string | null) =>
+  requestBlob(`/admin/reports/accountant/payments?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}${branchQuery(branchId)}`)
 
 /** The month-by-month summary (sales, GST, tips, expenses, payouts) from one month to another, "YYYY-MM". */
 export const downloadMonthlySummary = (from: string, to: string, branchId: string | null) =>

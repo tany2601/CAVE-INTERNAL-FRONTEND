@@ -5,6 +5,7 @@ import {
   ArrowRight,
   Pencil,
   Plus,
+  Trash2,
   Save,
   SlidersHorizontal,
 } from "lucide-react"
@@ -276,17 +277,40 @@ export const ExpensesView = () => {
                       <ReceiptLink url={item.receiptUrl} />
                     </div>
                   </div>
-                  <div className="font-display font-800 text-xl text-[#E06060]">
-                    -{formatMoney(item.amount)}
+                  <div className="expense-actions">
+                    <div className="font-display font-800 text-xl text-[#E06060]">
+                      -{formatMoney(item.amount)}
+                    </div>
+                    <button
+                      type="button"
+                      aria-label={`Edit ${item.description}`}
+                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--border)] text-[var(--text-secondary)] hover:text-[var(--text)]"
+                      onClick={() => startEdit(item)}
+                    >
+                      <Pencil size={14} />
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={`Delete ${item.description}`}
+                      className="admin-danger-icon shrink-0"
+                      onClick={() =>
+                        actions.request({
+                          title: `Delete this ${item.type === "EMPLOYEE_ADVANCE" ? "advance" : "expense"}?`,
+                          message: `“${item.description}” (${formatMoney(item.amount)}, ${item.paymentMode === "GPAY" ? "GPay" : "Cash"}${
+                            item.branch ? `, ${item.branch.name}` : ""
+                          }) will be removed from the books. This cannot be undone. A record of the deletion is kept.`,
+                          confirmLabel: "Delete",
+                          action: async () => {
+                            await adminApi.deleteTransaction(item.id)
+                            await ledgerState.reload()
+                          },
+                          successMessage: "Deleted",
+                        })
+                      }
+                    >
+                      <Trash2 size={15} />
+                    </button>
                   </div>
-                  <button
-                    type="button"
-                    aria-label={`Edit ${item.description}`}
-                    className="ml-3 flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--border)] text-[var(--text-secondary)] hover:text-[var(--text)]"
-                    onClick={() => startEdit(item)}
-                  >
-                    <Pencil size={14} />
-                  </button>
                 </article>
               )
             })}

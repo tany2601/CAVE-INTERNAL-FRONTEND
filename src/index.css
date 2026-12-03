@@ -1244,6 +1244,31 @@ input, textarea, [contenteditable] { -webkit-user-select: text; user-select: tex
   border-bottom: 0;
 }
 
+/* The amount and the edit / delete buttons stay together; on a phone they drop under the description. */
+.expense-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-shrink: 0;
+}
+
+@media (max-width: 640px) {
+  .expense-ledger-row {
+    flex-wrap: wrap;
+    row-gap: 0.6rem;
+  }
+
+  .expense-actions {
+    width: 100%;
+    justify-content: flex-end;
+    padding-left: 4rem;
+  }
+
+  .expense-actions > :first-child {
+    margin-right: auto;
+  }
+}
+
 .expense-date {
   width: 3rem;
   height: 3rem;

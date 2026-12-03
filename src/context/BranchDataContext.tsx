@@ -54,6 +54,8 @@ interface BranchData {
   whatsapp: { mode: "off" | "api" | "manual"; billFormat: "text" | "image" }
   /** The discount the admin set for this branch; billing starts with it when switched on. */
   discount: BranchDiscountConfig
+  /** When true, commission is not paid on the spot: it is paid with the salary at month end. */
+  payroll: { commissionAtMonthEnd: boolean }
   getStylist: (id: string) => Stylist | undefined
   refresh: () => Promise<void>
   /** Show a just-created session straight away, before the next refresh confirms it. */
@@ -87,6 +89,7 @@ const EMPTY: Omit<
   day: null,
   whatsapp: { mode: "off", billFormat: "text" },
   discount: NO_DISCOUNT,
+  payroll: { commissionAtMonthEnd: false },
 }
 
 /** Loads and keeps fresh the branch-scoped data the stylist/manager screens render. */
@@ -135,6 +138,7 @@ export function BranchDataProvider({ children }: { children: ReactNode }) {
         day: today.day,
         whatsapp: today.whatsapp ?? { mode: "off", billFormat: "text" },
         discount: today.discount ?? NO_DISCOUNT,
+        payroll: today.payroll ?? { commissionAtMonthEnd: false },
       }))
       setError(null)
     } catch (e) {
