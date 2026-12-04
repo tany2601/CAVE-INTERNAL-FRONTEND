@@ -375,6 +375,7 @@ export default function CloseSession({ session, onComplete, onCancel, productOnl
           )}
           {!productOnly && showIn("services") && (
             <>
+          {SERVICES.length > 0 && (
           <div>
             <SectionLabel>Most selected</SectionLabel>
             <div className="flex gap-2 overflow-x-auto pb-1">
@@ -398,9 +399,15 @@ export default function CloseSession({ session, onComplete, onCancel, productOnl
               })}
             </div>
           </div>
+          )}
 
           <div>
             <SectionLabel>All services</SectionLabel>
+            {SERVICES.length === 0 && (
+              <div className="mb-2.5 border border-[var(--border-subtle)] bg-[var(--surface-soft)] px-4 py-5 text-center text-sm leading-relaxed text-[var(--text-muted)]">
+                No services are set up for this branch yet. Add a custom service below, or ask the admin to add the menu.
+              </div>
+            )}
             <div className="grid grid-cols-2 gap-2.5 md:grid-cols-3">
               {SERVICES.map((service) => (
                 <ServiceColorTile

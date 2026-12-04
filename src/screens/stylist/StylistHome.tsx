@@ -4,6 +4,7 @@ import { SectionLabel } from "../../components/ui"
 import { StylistStats } from "../../components/StylistStats"
 import { formatDuration, formatDateTime, formatAmount, formatMinutes, sessionMinutes } from "../../lib/format"
 import { sumMoney } from "../../lib/money"
+import { DeleteOpenSession } from "./DeleteOpenSession"
 import { useBranchData } from "../../context/BranchDataContext"
 import { Session } from "../../types"
 import {
@@ -43,6 +44,7 @@ export default function StylistHome({
   const { stylists, activeSessions, closedSessions, branchShort } =
     useBranchData()
   const [selectedStylist, setSelectedStylist] = useState<string | null>(null)
+  const [discarding, setDiscarding] = useState<Session | null>(null)
   const now = new Date()
   const selected = stylists.find((stylist) => stylist.id === selectedStylist)
   const active = selected
@@ -117,9 +119,11 @@ export default function StylistHome({
               </div>
             </div>
 
+
             <div className="px-5 pb-5">
               <SectionLabel>Stylist overview</SectionLabel>
               <div className="flex flex-col gap-2">
+                {stylists.length === 0 && <EmptyCopy text="No stylists have been added to this branch yet." />}
                 {stylists.map((stylist) => (
                   <button
                     key={stylist.id}
@@ -154,6 +158,22 @@ export default function StylistHome({
                 ))}
               </div>
             </div>
+
+            <div className="px-5 pb-5">
+              <SectionLabel>Open sessions ({activeSessions.length})</SectionLabel>
+              <div className="flex flex-col gap-2">
+                {activeSessions.length === 0 && <EmptyCopy text="No open sessions right now." />}
+                {activeSessions.map((session) => (
+                  <SessionCard
+                    key={session.id}
+                    session={session}
+                    stylistName={stylists.find((x) => x.id === session.stylistId)?.name}
+                    onClose={() => onCloseSession(session)}
+                    onDelete={() => setDiscarding(session)}
+                  />
+                ))}
+              </div>
+            </div>
           </>
         ) : (
           <div className="px-5 py-5">
@@ -175,6 +195,7 @@ export default function StylistHome({
                     key={session.id}
                     session={session}
                     onClose={() => onCloseSession(session)}
+                    onDelete={() => setDiscarding(session)}
                   />
                 ))
               ) : (
@@ -227,6 +248,7 @@ export default function StylistHome({
           </div>
         )}
       </div>
+      {discarding && <DeleteOpenSession session={discarding} onClose={() => setDiscarding(null)} />}
       <StylistNav active={navTab} onSelect={onNav} />
     </div>
   )
@@ -247,10 +269,15 @@ function Metric({ label, value }: { label: string; value: string }) {
 
 function SessionCard({
   session,
+  stylistName,
   onClose,
+  onDelete,
 }: {
   session: Session
+  /** Shown when the card is in a list of every stylist's sessions. */
+  stylistName?: string
   onClose: () => void
+  onDelete: () => void
 }) {
   return (
     <div className="bg-[var(--surface)] border border-[var(--border-subtle)]">
@@ -259,6 +286,7 @@ function SessionCard({
           <div className="font-display font-700 text-[var(--text)]">
             {session.customerName}
           </div>
+          {stylistName && <div className="text-[10px] text-[var(--text-subtle)]">with {stylistName}</div>}
           <div className="flex items-center gap-1 text-[10px] text-[var(--text-muted)] mt-1">
             <Clock size={10} /> {formatDuration(session.startTime)}
           </div>
@@ -266,12 +294,20 @@ function SessionCard({
             Started {formatDateTime(session.startTime)}
           </div>
         </div>
-        <button
-          className="bg-[var(--text)] text-[var(--bg)] px-4 py-2 font-display font-700 text-xs uppercase tracking-wider"
-          onClick={onClose}
-        >
-          Close
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            className="border border-[rgba(224,96,96,0.45)] px-3 py-2 font-display font-700 text-xs uppercase tracking-wider text-[#E06060] active:bg-[#C62828] active:text-white"
+            onClick={onDelete}
+          >
+            Delete
+          </button>
+          <button
+            className="bg-[var(--text)] text-[var(--bg)] px-4 py-2 font-display font-700 text-xs uppercase tracking-wider"
+            onClick={onClose}
+          >
+            Close
+          </button>
+        </div>
       </div>
     </div>
   )

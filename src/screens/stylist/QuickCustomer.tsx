@@ -169,6 +169,11 @@ export default function QuickCustomer({
 
           <div className="flex flex-col gap-2">
             <span className="text-sm font-600 text-[var(--text)]">Who served the customer?</span>
+            {stylists.filter((s) => s.available).length === 0 && (
+              <div className="border border-[var(--border-subtle)] bg-[var(--surface-soft)] px-3 py-4 text-center text-sm text-[var(--text-muted)]">
+                {stylists.length === 0 ? "No stylists have been added to this branch yet." : "No stylist is available right now."}
+              </div>
+            )}
             <div className="grid grid-cols-2 gap-2">
               {stylists
                 .filter((s) => s.available)

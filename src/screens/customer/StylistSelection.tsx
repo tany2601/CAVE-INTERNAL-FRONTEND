@@ -56,6 +56,13 @@ export default function StylistSelection({
 
       {/* Stylist grid */}
       <div className="flex-1 overflow-y-auto px-5 py-5">
+        {available.length === 0 && (
+          <div className="mb-4 border border-[var(--border-subtle)] bg-[var(--surface-soft)] px-4 py-6 text-center text-sm leading-relaxed text-[var(--text-secondary)]">
+            {unavailable.length > 0
+              ? "No stylist is available right now. Please ask at the desk."
+              : "No stylists have been added to this branch yet. Please ask at the desk."}
+          </div>
+        )}
         {/* Available */}
         <div className="grid grid-cols-2 gap-3 mb-4">
           {available.map((stylist) => {

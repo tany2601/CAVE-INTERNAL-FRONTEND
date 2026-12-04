@@ -8,6 +8,7 @@ import { Session } from "../../types"
 import { Clock } from "lucide-react"
 import { groupLines, withQty } from "../../lib/billing"
 import { ManagerNav } from "../../components/layout"
+import { DeleteOpenSession } from "../stylist/DeleteOpenSession"
 
 interface Props {
   onNav: (screen: string) => void
@@ -26,6 +27,8 @@ export default function Sessions({
     useBranchData()
   const [deleting, setDeleting] = useState<Session | null>(null)
   const [deleteError, setDeleteError] = useState<string | null>(null)
+  /** An open session being deleted (started by mistake, not billed). */
+  const [discarding, setDiscarding] = useState<Session | null>(null)
   const [tab, setTab] = useState<"active" | "closed">("active")
 
   return (
@@ -119,6 +122,12 @@ export default function Sessions({
                         </span>
                       ))}
                     </div>
+                    <button
+                      className="shrink-0 self-stretch px-4 py-2.5 border-l border-[var(--border-subtle)] text-[10px] tracking-[0.15em] uppercase text-[#E06060] tap-target font-display font-700 active:bg-[#C62828] active:text-white transition-all"
+                      onClick={() => setDiscarding(session)}
+                    >
+                      Delete
+                    </button>
                     <button
                       className="shrink-0 self-stretch px-4 py-2.5 border-l border-[var(--border-subtle)] text-[10px] tracking-[0.15em] uppercase text-[var(--text-secondary)] tap-target font-display font-700 active:bg-[var(--text)] active:text-[var(--bg)] transition-all"
                       onClick={() => onCloseSession(session)}
@@ -240,6 +249,8 @@ export default function Sessions({
           }}
         />
       )}
+
+      {discarding && <DeleteOpenSession session={discarding} onClose={() => setDiscarding(null)} />}
 
       <ManagerNav active={navTab} onSelect={onNav} />
     </div>

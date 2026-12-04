@@ -1,6 +1,8 @@
+import { useState } from "react"
 import { EmptyNote, Podium, SectionLabel } from "../../components/ui"
 import { PACE_CLASS, PACE_LABEL, paceOf } from "../../lib/pace"
 import { ManagerNav } from "../../components/layout"
+import { DeleteOpenSession } from "../stylist/DeleteOpenSession"
 import { formatAmount, formatDuration } from "../../lib/format"
 import { round2, sumMoney } from "../../lib/money"
 import { greeting } from "../../lib/greeting"
@@ -39,6 +41,7 @@ export default function ManagerHome({
   theme,
   onThemeToggle,
 }: Props) {
+  const [discarding, setDiscarding] = useState<Session | null>(null)
   const {
     stylists,
     activeSessions,
@@ -241,6 +244,12 @@ export default function ManagerHome({
                       ))}
                     </div>
                     <button
+                      className="shrink-0 self-stretch px-4 py-2.5 border-l border-[var(--border-subtle)] text-[10px] tracking-[0.15em] uppercase text-[#E06060] tap-target active:bg-[#C62828] active:text-white transition-all font-display font-700"
+                      onClick={() => setDiscarding(session)}
+                    >
+                      Delete
+                    </button>
+                    <button
                       className="shrink-0 self-stretch px-4 py-2.5 border-l border-[var(--border-subtle)] text-[10px] tracking-[0.15em] uppercase text-[var(--text-secondary)] tap-target active:bg-[var(--text)] active:text-[var(--bg)] transition-all font-display font-700"
                       onClick={() => onCloseSession(session)}
                     >
@@ -313,6 +322,7 @@ export default function ManagerHome({
       </div>
 
       {/* Bottom nav */}
+      {discarding && <DeleteOpenSession session={discarding} onClose={() => setDiscarding(null)} />}
       <ManagerNav active={navTab} onSelect={onNav} />
     </div>
   )
