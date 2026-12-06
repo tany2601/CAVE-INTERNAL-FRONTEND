@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react"
+import { Switch } from "../../../components/ui"
 import { RotateCcw, Save } from "lucide-react"
 import { adminApi } from "../../../lib/api"
 import type { BranchGstRow } from "../../../lib/api/admin"
@@ -38,27 +39,6 @@ const rateText = (text: string) => {
   const dot = t.indexOf(".")
   if (dot >= 0) t = t.slice(0, dot + 1) + t.slice(dot + 1).replace(/\./g, "").slice(0, 2)
   return Number(t) > 100 ? "100" : t.slice(0, 6)
-}
-
-function Switch({ on, label, onClick, small }: { on: boolean; label: string; onClick: () => void; small?: boolean }) {
-  return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={on}
-      aria-label={label}
-      className={`relative shrink-0 rounded-full border transition-colors ${small ? "h-7 w-12" : "h-8 w-14"} ${
-        on ? "border-[#3D6FA8] bg-[#3D6FA8]" : "border-[var(--border)] bg-[var(--elevated)]"
-      }`}
-      onClick={onClick}
-    >
-      <span
-        className={`absolute rounded-full bg-white transition-all ${small ? "top-0.5 h-5 w-5" : "top-1 h-6 w-6"} ${
-          on ? (small ? "left-6" : "left-7") : small ? "left-0.5" : "left-1"
-        }`}
-      />
-    </button>
-  )
 }
 
 /**
@@ -160,7 +140,7 @@ export function GstBranches({ groups }: { groups: ServiceGroup[] }) {
                   {!row.isActive && " · branch is switched off"}
                 </div>
               </div>
-              <Switch on={d.enabled} label={`${row.branchName} GST ${d.enabled ? "on" : "off"}`} onClick={() => set({ enabled: !d.enabled })} />
+              <Switch checked={d.enabled} label={`${row.branchName} GST ${d.enabled ? "on" : "off"}`} onChange={(next) => set({ enabled: next })} />
             </div>
 
             <div className={`mt-5 flex flex-col gap-5 ${d.enabled ? "" : "opacity-60"}`}>

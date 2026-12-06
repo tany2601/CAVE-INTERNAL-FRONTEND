@@ -1,4 +1,4 @@
-import { EmptyNote } from "../../../components/ui"
+import { EmptyNote, Switch } from "../../../components/ui"
 import { useMemo, useState } from "react"
 import { Banknote } from "lucide-react"
 import { adminApi } from "../../../lib/api"
@@ -6,7 +6,7 @@ import { useAsyncData } from "../../../hooks/useAsyncData"
 import { useAdminBranches } from "../../../hooks/useAdminBranches"
 import { todayKey } from "../../../lib/dates"
 import { formatMoney } from "../adminTypes"
-import { AsyncNotice, PageHeading, AdminSelect, Field, ViewMoreButton } from "../components"
+import { AsyncNotice, CollapsiblePanel, PageHeading, AdminSelect, Field, ViewMoreButton } from "../components"
 import { useAdminActions } from "../hooks/useAdminActions"
 
 const VIA = { GPay: "GPAY", Cash: "CASH", "Bank transfer": "BANK_TRANSFER" } as const
@@ -54,11 +54,14 @@ export function EmployeesView() {
     () => adminApi.getPayroll({ branchId: branchList.idOf(branch), month }),
     [branch, month, branchList.branches.length],
   )
+  const modes = useAsyncData(() => adminApi.getPayrollSettings())
   const rows = data?.rows ?? []
-  const atMonthEnd = data?.commissionAtMonthEnd ?? false
+  // Some branches pay commission at month end, others on the spot: each person follows their own branch.
+  const anyMonthEnd = data?.commissionAtMonthEnd ?? false
   const labelOf = (item: { name: string; branch: string }) => `${item.name} (${item.branch})`
   const selected = rows.find((r) => labelOf(r) === employee) ?? rows[0]
-  const canPayCommission = atMonthEnd && !!data?.commissionPayable
+  const selectedMonthEnd = selected?.commissionAtMonthEnd ?? false
+  const canPayCommission = selectedMonthEnd && !!data?.commissionPayable
   const salaryValue = num(salaryPart)
   const commissionValue = canPayCommission ? num(commissionPart) : 0
   const total = round2(salaryValue + commissionValue)
@@ -68,11 +71,11 @@ export function EmployeesView() {
   // Pre-fill the amounts with what is left to pay whenever the person or the month changes.
   const prefill = (r: (typeof rows)[number] | undefined) => {
     setSalaryPart(r && r.toPayWithoutCommission > 0 ? String(round2(r.toPayWithoutCommission)) : "")
-    setCommissionPart(r && atMonthEnd && data?.commissionPayable && r.commissionDue > 0 ? String(round2(r.commissionDue)) : "")
+    setCommissionPart(r && r.commissionAtMonthEnd && data?.commissionPayable && r.commissionDue > 0 ? String(round2(r.commissionDue)) : "")
     setNote("")
   }
   // Only once the figures for the chosen month have arrived (the previous month's stay on screen while loading).
-  const key = `${selected?.id}|${data?.month}|${data?.commissionAtMonthEnd}|${rows.length}`
+  const key = `${selected?.id}|${data?.month}|${selected?.commissionAtMonthEnd}|${rows.length}`
   const [filled, setFilled] = useState("")
   if (selected && data && data.month === month && filled !== key) {
     setFilled(key)
@@ -80,16 +83,19 @@ export function EmployeesView() {
   }
 
   const monthTotals = useMemo(() => data?.totals, [data])
-  const changeMode = (next: boolean) =>
+  const monthEndCount = (modes.data?.branches ?? []).filter((b) => b.commissionAtMonthEnd).length
+  // With commission: month-end branches add the commission still due; on-the-spot branches pay it day by day.
+  const totalWithCommission = round2(rows.reduce((a, r) => a + (r.commissionAtMonthEnd ? r.toPayWithCommission : r.toPayWithoutCommission), 0))
+  const changeMode = (b: { id: string; name: string }, next: boolean) =>
     actions.request({
-      title: next ? "Pay commission at month end?" : "Pay commission on the spot?",
+      title: next ? `${b.name}: pay commission at month end?` : `${b.name}: pay commission on the spot?`,
       message: next
-        ? "Managers will no longer be able to hand commission to stylists on the spot. It is paid once a month together with the salary here. Advances and tips can still be taken in between."
-        : "Managers will again hand commission to stylists on the spot, day by day. Commission that is due for a month can still be paid here with the salary.",
+        ? `The manager at ${b.name} will no longer be able to hand commission to stylists on the spot.`
+        : `The manager at ${b.name} will again hand commission to stylists on the spot, day by day.`,
       confirmLabel: next ? "Switch to month end" : "Switch to on the spot",
       action: async () => {
-        await adminApi.savePayrollSettings(next)
-        await reload()
+        await adminApi.savePayrollSettings(b.id, next)
+        await Promise.all([modes.reload(), reload()])
       },
       successMessage: "Commission payment updated",
     })
@@ -116,34 +122,36 @@ export function EmployeesView() {
           </div>
         </div>
 
-        <section className="settings-panel mt-6">
-          <div className="admin-kicker">How commission is paid</div>
-          <div className="admin-choice mt-3">
-            {(
-              [
-                [false, "On the spot", "The manager hands over commission day by day."],
-                [true, "At month end, with salary", "Not paid on the spot; paid once a month with the salary."],
-              ] as const
-            ).map(([value, label]) => (
-              <button
-                key={label}
-                type="button"
-                role="radio"
-                aria-checked={atMonthEnd === value}
-                disabled={!data}
-                className={atMonthEnd === value ? "active" : ""}
-                onClick={() => atMonthEnd !== value && changeMode(value)}
-              >
-                {label}
-              </button>
+        <CollapsiblePanel
+          className="mt-6"
+          title="Commission payment"
+          summary={
+            modes.data
+              ? monthEndCount === 0
+                ? "Every branch pays commission on the spot."
+                : `${monthEndCount} of ${modes.data.branches.length} branch${modes.data.branches.length === 1 ? "" : "es"} pay${monthEndCount === 1 ? "s" : ""} commission at month end, with salary.`
+              : undefined
+          }
+        >
+          <div className="text-[11px] leading-snug text-[var(--text-muted)]">
+            Switch a branch on to pay its commission once a month with the salary. Off (the standard) means the manager hands it
+            over on the spot, day by day.
+          </div>
+          <div className="mt-3 divide-y divide-[var(--border-subtle)] rounded-xl border border-[var(--border-subtle)]">
+            {(modes.data?.branches ?? []).map((b) => (
+              <div key={b.id} className="flex items-center gap-3 px-4 py-3">
+                <div className="min-w-0 flex-1">
+                  <div className="truncate font-display text-base font-800 uppercase tracking-wider">{b.name}</div>
+                  <div className={`text-[11px] ${b.commissionAtMonthEnd ? "text-[#4CAF86]" : "text-[var(--text-muted)]"}`}>
+                    {b.commissionAtMonthEnd ? "At month end, with salary" : "On the spot"}
+                  </div>
+                </div>
+                <Switch size="sm" checked={b.commissionAtMonthEnd} label={`${b.name}: pay commission at month end`} onChange={(next) => changeMode(b, next)} />
+              </div>
             ))}
+            {modes.data && modes.data.branches.length === 0 && <EmptyNote className="m-3">No branches yet.</EmptyNote>}
           </div>
-          <div className="mt-2 text-[11px] text-[var(--text-muted)]">
-            {atMonthEnd
-              ? "Commission is off on the manager screen. Tips and advances can still be taken during the month."
-              : "Commission shows as pending on the manager screen and is marked paid when handed over."}
-          </div>
-        </section>
+        </CollapsiblePanel>
 
         <AsyncNotice loading={loading && !data} error={error} onRetry={reload} />
 
@@ -154,7 +162,7 @@ export function EmployeesView() {
             <div className="settings-panel !p-4"><Figure label="Commission earned" value={formatMoney(monthTotals.commissionEarned)} /></div>
             <div className="settings-panel !p-4"><Figure label="Commission still due" value={formatMoney(monthTotals.commissionDue)} /></div>
             <div className="settings-panel !p-4"><Figure label="To pay, without commission" value={formatMoney(monthTotals.toPayWithoutCommission)} tone="good" /></div>
-            {atMonthEnd && <div className="settings-panel !p-4"><Figure label="To pay, with commission" value={formatMoney(monthTotals.toPayWithCommission)} tone="good" /></div>}
+            {anyMonthEnd && <div className="settings-panel !p-4"><Figure label="To pay, with commission" value={formatMoney(totalWithCommission)} tone="good" /></div>}
           </section>
         )}
 
@@ -187,7 +195,7 @@ export function EmployeesView() {
               </div>
               <div className="mt-4 grid gap-3 border-t border-[var(--border-subtle)] pt-3 sm:grid-cols-2">
                 <Figure label="To pay, without commission" value={formatMoney(r.toPayWithoutCommission)} tone="good" />
-                {atMonthEnd && <Figure label="To pay, with commission" value={formatMoney(r.toPayWithCommission)} tone="good" />}
+                {r.commissionAtMonthEnd && <Figure label="To pay, with commission" value={formatMoney(r.toPayWithCommission)} tone="good" />}
               </div>
             </article>
           ))}
@@ -199,7 +207,7 @@ export function EmployeesView() {
             <div className="admin-kicker">Payroll action</div>
             <div className="font-display font-800 text-3xl uppercase tracking-wider mt-2">Pay salary</div>
             <div className="text-xs text-[var(--text-muted)] mt-2 max-w-xs">
-              {atMonthEnd
+              {selectedMonthEnd
                 ? "Pay the month's salary and commission in one payment. Choose how it was paid."
                 : "Record a verified salary payment for the month. Choose how it was paid."}
             </div>
@@ -227,7 +235,7 @@ export function EmployeesView() {
                   <input className="min-w-0 flex-1 bg-transparent outline-none" inputMode="decimal" value={salaryPart} onChange={(e) => setSalaryPart(money(e.target.value))} placeholder="0" />
                 </label>
               </Field>
-              {atMonthEnd && (
+              {selectedMonthEnd && (
                 <Field label={`Commission to pay${selected ? ` (due ${formatMoney(selected.commissionDue)})` : ""}`}>
                   <label className="admin-input flex items-center gap-2">
                     <span>₹</span>
@@ -249,7 +257,7 @@ export function EmployeesView() {
                 <input className="admin-input w-full" placeholder="e.g. December salary" value={note} onChange={(e) => setNote(e.target.value)} />
               </Field>
             </div>
-            {atMonthEnd && !data?.commissionPayable && (
+            {selectedMonthEnd && !data?.commissionPayable && (
               <div className="mt-3 text-[11px] text-[var(--text-muted)]">
                 Commission for {data?.monthLabel} can be paid from {data?.lastDay}, when the month is over.
               </div>

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react"
+import { Switch } from "../../../components/ui"
 import { BadgePercent, Save } from "lucide-react"
 import { adminApi } from "../../../lib/api"
 import type { BranchDiscountRow } from "../../../lib/api/admin"
@@ -97,20 +98,7 @@ export const DiscountsView = () => {
                     {!row.isActive && " · branch is switched off"}
                   </div>
                 </div>
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={d.enabled}
-                  aria-label={`${row.branchName} discount ${d.enabled ? "on" : "off"}`}
-                  className={`relative h-8 w-14 shrink-0 rounded-full border transition-colors ${
-                    d.enabled ? "border-[#3D6FA8] bg-[#3D6FA8]" : "border-[var(--border)] bg-[var(--elevated)]"
-                  }`}
-                  onClick={() => set(row.branchId, (x) => ({ ...x, enabled: !x.enabled }))}
-                >
-                  <span
-                    className={`absolute top-1 h-6 w-6 rounded-full bg-white transition-all ${d.enabled ? "left-7" : "left-1"}`}
-                  />
-                </button>
+                <Switch checked={d.enabled} label={`${row.branchName} discount ${d.enabled ? "on" : "off"}`} onChange={(next) => set(row.branchId, (x) => ({ ...x, enabled: next }))} />
               </div>
 
               <div className={`mt-5 grid gap-4 sm:grid-cols-2 ${d.enabled ? "" : "opacity-60"}`}>

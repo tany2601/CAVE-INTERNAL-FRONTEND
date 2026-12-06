@@ -7,9 +7,10 @@ the bill included, discounts already taken off). A ₹500 service billed at ₹5
 
 Tips belong to the stylist. They carry no GST and no commission and are handed over separately ("Withdraw tips").
 
-## How commission is paid (Admin → Employees → "How commission is paid")
+## How commission is paid (Admin → Employees → "How commission is paid, branch by branch")
+Chosen separately for each branch; changing one branch never changes another.
 - **On the spot** (standard): the manager marks the day's commission paid on the Payouts screen.
-- **At month end, with salary:** the manager can no longer pay commission on the spot (the server refuses it). Tips and
+- **At month end, with salary:** the manager at that branch can no longer pay commission on the spot (the server refuses it). Tips and
   advances can still be taken during the month. Commission is paid once a month, with the salary, from Admin → Employees,
   from the last day of the month onwards.
 

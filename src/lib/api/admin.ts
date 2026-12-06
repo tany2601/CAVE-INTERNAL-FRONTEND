@@ -281,6 +281,8 @@ export interface PayrollRow {
   branch: string
   role: string
   photoUrl: string | null
+  /** This person's branch pays commission at month end, with the salary. */
+  commissionAtMonthEnd: boolean
   customers: number
   minutesWorked: number
   time: string
@@ -306,9 +308,10 @@ export interface Payroll {
   lastDay: string
   /** Commission for this month can be paid (the month is over). */
   commissionPayable: boolean
+  /** True when any branch shown pays commission at month end. */
   commissionAtMonthEnd: boolean
   rows: PayrollRow[]
-  totals: Omit<PayrollRow, "id" | "name" | "branchId" | "branch" | "role" | "photoUrl">
+  totals: Omit<PayrollRow, "id" | "name" | "branchId" | "branch" | "role" | "photoUrl" | "commissionAtMonthEnd">
 }
 
 export const getPayroll = (query: { month?: string; branchId?: string }) => request<Payroll>("GET", "/admin/payroll", { query })
@@ -322,9 +325,16 @@ export const payMonth = (body: {
   note?: string
 }) => request<{ employee: string; month: string; via: string; salary: number; commission: number; total: number }>("POST", "/admin/payroll/pay", { body })
 
-export const getPayrollSettings = () => request<{ commissionAtMonthEnd: boolean }>("GET", "/admin/payroll/settings")
-export const savePayrollSettings = (commissionAtMonthEnd: boolean) =>
-  request<{ commissionAtMonthEnd: boolean }>("PUT", "/admin/payroll/settings", { body: { commissionAtMonthEnd } })
+export interface PayrollBranchSetting {
+  id: string
+  name: string
+  commissionAtMonthEnd: boolean
+}
+
+/** How each branch pays commission: on the spot, or at month end with the salary. */
+export const getPayrollSettings = () => request<{ branches: PayrollBranchSetting[] }>("GET", "/admin/payroll/settings")
+export const savePayrollSettings = (branchId: string, commissionAtMonthEnd: boolean) =>
+  request<{ branches: PayrollBranchSetting[] }>("PUT", "/admin/payroll/settings", { body: { branchId, commissionAtMonthEnd } })
 
 // ── Checklist template ───────────────────────────────────────────────
 export const listChecklist = () =>

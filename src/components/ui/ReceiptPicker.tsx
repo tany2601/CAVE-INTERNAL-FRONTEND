@@ -87,8 +87,9 @@ export function ReceiptPicker({
         </button>
       )}
       {error && (
-        <div role="alert" className="mt-2 text-xs text-[#E06060]">
+        <div role="alert" className="mt-2 text-xs leading-snug text-[#E06060]">
           {error}
+          <div className="mt-0.5 text-[var(--text-muted)]">The picture is optional: you can save without it and add it later by editing.</div>
         </div>
       )}
     </div>

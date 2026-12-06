@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react"
+import { Switch } from "../../../components/ui"
 import { Receipt, Save } from "lucide-react"
 import { adminApi } from "../../../lib/api"
 import { useAsyncData } from "../../../hooks/useAsyncData"
@@ -123,18 +124,7 @@ export const GstView = () => {
                     : "Off: no branch issues GST. Bills have no GST and no invoice number."}
                 </div>
               </div>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={draft.enabled}
-                aria-label={`GST ${draft.enabled ? "on" : "off"}`}
-                className={`relative h-8 w-14 shrink-0 rounded-full border transition-colors ${
-                  draft.enabled ? "border-[#3D6FA8] bg-[#3D6FA8]" : "border-[var(--border)] bg-[var(--elevated)]"
-                }`}
-                onClick={() => set({ enabled: !draft.enabled })}
-              >
-                <span className={`absolute top-1 h-6 w-6 rounded-full bg-white transition-all ${draft.enabled ? "left-7" : "left-1"}`} />
-              </button>
+              <Switch checked={draft.enabled} label={`GST ${draft.enabled ? "on" : "off"}`} onChange={(next) => set({ enabled: next })} />
             </div>
 
             <div className="mt-5 grid gap-4 sm:grid-cols-2">
