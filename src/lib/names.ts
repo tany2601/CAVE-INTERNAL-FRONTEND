@@ -19,3 +19,8 @@ export function isValidPersonName(value: string, min = 3): boolean {
 export function capitalizeName(value: string): string {
   return value.replace(/(^|\s)(\p{L})/gu, (_, before: string, letter: string) => before + letter.toUpperCase())
 }
+
+/** "AFZAL" or "afzal" -> "Afzal"; a name already in mixed case is left as it is (for names kept in capitals by habit). */
+export function tidyName(value: string): string {
+  return value === value.toUpperCase() || value === value.toLowerCase() ? capitalizeName(value.toLowerCase()) : value
+}

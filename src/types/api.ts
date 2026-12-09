@@ -426,6 +426,8 @@ export interface CustomersReport {
     favouriteService: string
     lastVisit: string | null
     branch: string
+    /** Every stylist this customer has had with their visit counts, most visits first. */
+    stylists: { name: string; visits: number }[]
     /** The most recent visits: when each session started and when its bill was generated. */
     visitLog: {
       id: string

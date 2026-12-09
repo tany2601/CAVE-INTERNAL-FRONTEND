@@ -8,6 +8,7 @@ import { adminApi } from "../../../lib/api"
 import { useAsyncData } from "../../../hooks/useAsyncData"
 import { useAdminBranches } from "../../../hooks/useAdminBranches"
 import { formatDateTime } from "../../../lib/format"
+import { tidyName } from "../../../lib/names"
 import { formatMoney } from "../adminTypes"
 import { AsyncNotice, PageHeading, AdminSelect, StatusBadge, ViewMoreButton } from "../components"
 
@@ -44,13 +45,24 @@ export function CustomersView() {
   const stats = data?.stats
 
   const exportCsv = () => {
+    const people = data?.data ?? []
     const lines = [
-      ["Name", "Phone", "Visits", "Total spent", "Favourite service", "Last visit", "Branch"],
-      ...visible,
+      ["Name", "Phone", "Visits", "Total spent", "Favourite service", "Last visit", "Branch", "Top stylist", "Stylists (visits)"],
+      ...visible.map((row, i) => {
+        const stylists = people[i]?.stylists ?? []
+        const top = stylists[0]
+        return [
+          ...row,
+          top ? `${tidyName(top.name)} (${top.visits})` : "",
+          // "Afzal 2; Sami 1": every stylist the customer has had, most visits first
+          stylists.map((s) => `${tidyName(s.name)} ${s.visits}`).join("; "),
+        ]
+      }),
     ]
-      .map((row) => row.map((cell) => `"${cell}"`).join(","))
+      // a quote inside a value is doubled, so names and services with quotes cannot break the file
+      .map((row) => row.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(","))
       .join("\n")
-    const url = URL.createObjectURL(new Blob([lines], { type: "text/csv" }))
+    const url = URL.createObjectURL(new Blob(["\uFEFF" + lines], { type: "text/csv;charset=utf-8" }))
     const anchor = document.createElement("a")
     anchor.href = url
     anchor.download = "cave-customers.csv"
@@ -189,7 +201,23 @@ export function CustomersView() {
                   />
                 </article>
                 {isOpen && profile && (
-                  <div className="mx-1 mb-3 overflow-x-auto border border-[var(--border-subtle)] bg-[var(--surface)]">
+                  <div className="mx-1 mb-3 border border-[var(--border-subtle)] bg-[var(--surface)]">
+                    <div className="border-b border-[var(--border-subtle)] px-3 py-3">
+                      <div className="text-[9px] uppercase tracking-wider text-[var(--text-muted)]">Stylists, most visits first</div>
+                      {profile.stylists.length === 0 ? (
+                        <div className="mt-1 text-xs text-[var(--text-muted)]">No stylist recorded yet.</div>
+                      ) : (
+                        <ul className="mt-1.5 flex flex-col divide-y divide-[var(--border-subtle)]">
+                          {profile.stylists.map((s) => (
+                            <li key={s.name} className="flex items-center justify-between gap-3 py-1.5 text-sm">
+                              <span className="min-w-0 truncate">{s.name === "No stylist recorded" ? s.name : tidyName(s.name)}</span>
+                              <span className="shrink-0 font-display font-700">{s.visits} {s.visits === 1 ? "visit" : "visits"}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+                    <div className="overflow-x-auto">
                     <table className="w-full min-w-[34rem] text-left text-xs">
                       <thead>
                         <tr className="text-[9px] uppercase tracking-wider text-[var(--text-muted)]">
@@ -218,6 +246,7 @@ export function CustomersView() {
                         )}
                       </tbody>
                     </table>
+                    </div>
                   </div>
                 )}
                 </div>

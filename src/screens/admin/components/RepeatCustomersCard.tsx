@@ -2,6 +2,7 @@ import { useState } from "react"
 import { ChevronDown } from "lucide-react"
 import { EmptyNote } from "../../../components/ui"
 import { adminApi } from "../../../lib/api"
+import { tidyName as tidy } from "../../../lib/names"
 import { useAsyncData } from "../../../hooks/useAsyncData"
 import { useAdminBranches } from "../../../hooks/useAdminBranches"
 import { AdminCard } from "./AdminCard"
@@ -12,10 +13,9 @@ import { ViewMoreButton } from "./ViewMoreButton"
 
 const SORTS = { "A–Z": "az", Newest: "newest", Oldest: "oldest" } as const
 const PAGE = 10
+/** Everything is fetched once and shown a page at a time, so "View more" is instant and the page does not jump. */
+const FETCH = 500
 
-/** "AFZAL" or "afzal" -> "Afzal"; a name already in mixed case is left as it is. */
-const tidy = (name: string) =>
-  name === name.toUpperCase() || name === name.toLowerCase() ? name.toLowerCase().replace(/(^|\s)(\p{L})/gu, (_, b: string, l: string) => b + l.toUpperCase()) : name
 const times = (n: number) => `${n} ${n === 1 ? "visit" : "visits"}`
 const short = (branch: string) => branch.replace(/^CAVE\s+/i, "")
 
@@ -27,13 +27,14 @@ export function RepeatCustomersCard() {
   const branchList = useAdminBranches()
   const [branch, setBranch] = useState("All Branches")
   const [sort, setSort] = useState<keyof typeof SORTS>("Newest")
-  const [limit, setLimit] = useState(PAGE)
+  const [shown, setShown] = useState(PAGE)
   const [open, setOpen] = useState<string | null>(null)
   const { data, loading, error, reload } = useAsyncData(
-    () => adminApi.getCustomerStylists({ branchId: branchList.idOf(branch), sort: SORTS[sort], limit }),
-    [branch, sort, limit, branchList.branches.length],
+    () => adminApi.getCustomerStylists({ branchId: branchList.idOf(branch), sort: SORTS[sort], limit: FETCH }),
+    [branch, sort, branchList.branches.length],
   )
-  const rows = data?.data ?? []
+  const all = data?.data ?? []
+  const rows = all.slice(0, shown)
 
   return (
     <AdminCard className="mt-3 p-5">
@@ -43,7 +44,7 @@ export function RepeatCustomersCard() {
           value={branch}
           onChange={(v) => {
             setBranch(v)
-            setLimit(PAGE)
+            setShown(PAGE)
             setOpen(null)
           }}
           options={branchList.options}
@@ -53,7 +54,7 @@ export function RepeatCustomersCard() {
           value={sort}
           onChange={(v) => {
             setSort(v as keyof typeof SORTS)
-            setLimit(PAGE)
+            setShown(PAGE)
           }}
           options={Object.keys(SORTS)}
           full
@@ -117,7 +118,7 @@ export function RepeatCustomersCard() {
           )
         })}
       </div>
-      {data && data.total > rows.length && <ViewMoreButton onClick={() => setLimit((v) => v + PAGE)} />}
+      {all.length > rows.length && <ViewMoreButton onClick={() => setShown((v) => v + PAGE)} />}
     </AdminCard>
   )
 }
