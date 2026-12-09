@@ -251,6 +251,22 @@ export const getCustomersReport = (query: {
   limit?: number
 }) => request<CustomersReport>("GET", "/admin/reports/customers", { query: { limit: 500, ...query } })
 
+/** A customer with two or more visits and the stylists they have had. */
+export interface RepeatCustomer {
+  customerId: string
+  name: string
+  phone: string
+  visits: number
+  branches: { branchId: string; branch: string; visits: number }[]
+  topStylist: { stylistId: string; name: string; visits: number } | null
+  stylists: { stylistId: string | null; name: string; visits: number }[]
+  firstVisit: string
+  lastVisit: string
+}
+
+export const getCustomerStylists = (query: { branchId?: string; sort?: "az" | "newest" | "oldest"; limit?: number }) =>
+  request<{ total: number; data: RepeatCustomer[] }>("GET", "/admin/reports/customer-stylists", { query })
+
 export const getRetentionReport = (query: { branchId?: string } = {}) =>
   request<RetentionReport>("GET", "/admin/reports/retention", { query })
 

@@ -13,7 +13,7 @@ import { useAsyncData } from "../../../hooks/useAsyncData"
 import { formatMoney } from "../adminTypes"
 import { compactAmount } from "../../../lib/format"
 import type { DateRange } from "../components"
-import { AdminPage, AsyncNotice, BranchPulseCard, DateRangePicker, PageHeading, AdminCard, CardHeader, MetricCard, CompactMetric, PeriodTabs } from "../components"
+import { AdminPage, AsyncNotice, BranchPulseCard, DateRangePicker, PageHeading, AdminCard, CardHeader, MetricCard, CompactMetric, PeriodTabs, RepeatCustomersCard } from "../components"
 import type { Period } from "../types"
 import { PERIOD_TO_REPORT } from "../types"
 
@@ -188,6 +188,7 @@ export function Overview({
           </div>
         </AdminCard>
       </div>
+      <RepeatCustomersCard />
     </AdminPage>
   )
 }
