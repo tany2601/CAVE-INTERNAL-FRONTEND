@@ -13,7 +13,10 @@ import { ViewMoreButton } from "./ViewMoreButton"
 const SORTS = { "A–Z": "az", Newest: "newest", Oldest: "oldest" } as const
 const PAGE = 10
 
-const day = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })
+/** "AFZAL" or "afzal" -> "Afzal"; a name already in mixed case is left as it is. */
+const tidy = (name: string) =>
+  name === name.toUpperCase() || name === name.toLowerCase() ? name.toLowerCase().replace(/(^|\s)(\p{L})/gu, (_, b: string, l: string) => b + l.toUpperCase()) : name
+const times = (n: number) => `${n} ${n === 1 ? "visit" : "visits"}`
 const short = (branch: string) => branch.replace(/^CAVE\s+/i, "")
 
 /**
@@ -73,7 +76,6 @@ export function RepeatCustomersCard() {
       <div className="mt-3 divide-y divide-[var(--border-subtle)]">
         {rows.map((c) => {
           const isOpen = open === c.customerId
-          const max = Math.max(1, ...c.stylists.map((s) => s.visits))
           return (
             <article key={c.customerId} className="py-3">
               <button
@@ -94,30 +96,22 @@ export function RepeatCustomersCard() {
                 </span>
                 <span className="shrink-0 text-right">
                   <span className="block text-[9px] uppercase tracking-wider text-[var(--text-muted)]">Most with</span>
-                  <span className="block font-display text-base font-700">{c.topStylist ? c.topStylist.name : "—"}</span>
-                  {c.topStylist && <span className="block text-[11px] text-[#4CAF86]">{c.topStylist.visits} of {c.visits} visits</span>}
+                  <span className="block font-display text-base font-700">
+                    {c.topStylist ? `${tidy(c.topStylist.name)} · ${c.topStylist.visits}` : "—"}
+                  </span>
                 </span>
                 <ChevronDown size={18} aria-hidden className={`mt-1 shrink-0 text-[var(--text-muted)] transition-transform ${isOpen ? "rotate-180" : ""}`} />
               </button>
 
               {isOpen && (
-                <div className="mt-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-soft)] p-3">
-                  <div className="text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
-                    Stylists {c.name.split(" ")[0]} has had · {c.visits} visits · {c.phone}
-                  </div>
-                  <ul className="mt-2 flex flex-col gap-2">
-                    {c.stylists.map((s) => (
-                      <li key={s.stylistId ?? "none"} className="flex items-center gap-3">
-                        <span className="w-28 shrink-0 truncate text-sm sm:w-36">{s.name}</span>
-                        <span className="h-2 min-w-0 flex-1 overflow-hidden rounded-full bg-[var(--elevated)]">
-                          <span className="block h-full rounded-full bg-[var(--text)] opacity-70" style={{ width: `${(s.visits / max) * 100}%` }} />
-                        </span>
-                        <span className="w-14 shrink-0 text-right font-display text-sm font-700">{s.visits} {s.visits === 1 ? "visit" : "visits"}</span>
-                      </li>
-                    ))}
-                  </ul>
-                  <div className="mt-2 text-[10px] text-[var(--text-muted)]">First visit {day(c.firstVisit)} · Last visit {day(c.lastVisit)}</div>
-                </div>
+                <ul className="mt-3 flex flex-col divide-y divide-[var(--border-subtle)] rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-soft)] px-3">
+                  {c.stylists.map((s) => (
+                    <li key={s.stylistId ?? "none"} className="flex items-center justify-between gap-3 py-2.5">
+                      <span className="min-w-0 truncate text-sm">{s.stylistId ? tidy(s.name) : s.name}</span>
+                      <span className="shrink-0 font-display text-sm font-700">{times(s.visits)}</span>
+                    </li>
+                  ))}
+                </ul>
               )}
             </article>
           )
